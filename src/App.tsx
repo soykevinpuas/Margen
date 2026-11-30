@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Header } from './components/Header';
 import { Navbar, TabType } from './components/Navbar';
 import { InicioView } from './components/views/InicioView';
@@ -35,9 +35,26 @@ const VITRINA_PATH_REGEX = /^\/([a-z0-9][a-z0-9_-]{2,29})$/;
 
 export const AppContent: React.FC = () => {
   const { user, loading } = useAuth();
-  const { businessLoading } = useApp();
+  const { businessLoading, currentBusinessId, resetToSeedData } = useApp();
   const [viewMode, setViewMode] = useState<'app' | 'landing'>('app');
   const [activeTab, setActiveTab] = useState<TabType>('inicio');
+
+  // Modo demo: el visitante sin cuenta entra a la app con datos de ejemplo
+  const [guestMode, setGuestMode] = useState(false);
+  const [demoPending, setDemoPending] = useState(false);
+
+  /** Abre la app en modo invitado y agenda la carga de datos de ejemplo */
+  const handleEnterDemo = () => {
+    setDemoPending(true);
+    setGuestMode(true);
+  };
+
+  // Siembra los datos de ejemplo una vez que el negocio invitado terminó de hidratar
+  useEffect(() => {
+    if (!demoPending || !guestMode || !currentBusinessId || businessLoading) return;
+    resetToSeedData();
+    setDemoPending(false);
+  }, [demoPending, guestMode, currentBusinessId, businessLoading, resetToSeedData]);
 
   // Modo vitrina pública: se renderiza ANTES del gate de auth (sin Header/Navbar)
   const vitrinaSlug = window.location.pathname.match(VITRINA_PATH_REGEX)?.[1];
@@ -137,13 +154,14 @@ export const AppContent: React.FC = () => {
     );
   }
 
-  // 2. Unauthenticated Flow: Require Auth to enter app
-  if (!user) {
+  // 2. Flujo sin sesión: landing pública, o demo en modo invitado
+  if (!user && !guestMode) {
     return (
       <>
         <LandingPage
-          onEnterApp={() => setIsAuthOpen(true)}
+          onEnterApp={handleEnterDemo}
           onOpenAuth={() => setIsAuthOpen(true)}
+          demo
         />
         <AuthModal
           isOpen={isAuthOpen}

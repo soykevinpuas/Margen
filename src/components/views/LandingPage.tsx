@@ -18,9 +18,11 @@ import {
 interface LandingPageProps {
   onEnterApp: () => void;
   onOpenAuth: () => void;
+  /** true = el botón principal entra a una demo con datos de ejemplo (sin cuenta) */
+  demo?: boolean;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth, demo = false }) => {
   return (
     <div className="w-full min-h-screen bg-slate-950 text-slate-100 flex flex-col items-center selection:bg-emerald-500 selection:text-slate-950">
       {/* Top Navbar */}
@@ -52,7 +54,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
             onClick={onEnterApp}
             className="px-4 py-2 text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5 active:scale-95"
           >
-            <span>Ir a la App</span>
+            <span>{demo ? 'Probar demo' : 'Ir a la App'}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -80,7 +82,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
             className="w-full sm:w-auto px-6 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 active:scale-95"
           >
             <Zap className="w-4 h-4" />
-            <span>Acceder a la App</span>
+            <span>{demo ? 'Probar la demo' : 'Acceder a la App'}</span>
           </button>
 
           <button
@@ -283,7 +285,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
               onClick={onEnterApp}
               className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm rounded-xl transition-all shadow-lg shadow-emerald-500/25 flex items-center gap-2"
             >
-              <span>Abrir Aplicación</span>
+              <span>{demo ? 'Probar la demo' : 'Abrir Aplicación'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -304,7 +306,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onOpenAuth
         </div>
         <div className="flex items-center gap-4 text-slate-400">
           <button onClick={onEnterApp} className="hover:text-emerald-400">
-            Abrir App
+            {demo ? 'Probar demo' : 'Abrir App'}
           </button>
           <button onClick={onOpenAuth} className="hover:text-emerald-400">
             Cuenta Nube

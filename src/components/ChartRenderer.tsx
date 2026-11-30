@@ -96,7 +96,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                 <div
                   key={idx}
                   onClick={() => onSelectPoint?.(isSelected ? null : idx)}
-                  className={`flex-1 min-w-[52px] shrink-0 flex flex-col items-center justify-end h-full group cursor-pointer transition-all rounded-lg p-0.5 ${
+                  className={`flex-1 min-w-[40px] shrink-0 flex flex-col items-center justify-end h-full group cursor-pointer transition-all rounded-lg p-0.5 ${
                     isSelected
                       ? 'bg-primary/20 ring-1 ring-primary shadow-sm'
                       : isToday

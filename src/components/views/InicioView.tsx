@@ -165,11 +165,8 @@ export const InicioView: React.FC<InicioViewProps> = ({
       const dayAbbr = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
       const dayName = dayAbbr.charAt(0).toUpperCase() + dayAbbr.slice(1);
       const dayNum = String(d.getDate()).padStart(2, '0');
-      const monthNum = String(d.getMonth() + 1).padStart(2, '0');
       const isToday = i === 6;
-      const label = isToday
-        ? `Hoy (${dayNum}/${monthNum})`
-        : `${dayName} ${dayNum}/${monthNum}`;
+      const label = isToday ? `Hoy ${dayNum}` : `${dayName} ${dayNum}`;
       const dateStr = getLocalDateKey(d);
 
       const salesOfDay = confirmed.filter(

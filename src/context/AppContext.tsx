@@ -1647,12 +1647,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const resetToSeedData = () => {
+    // Las fechas del seed son estáticas: se mueven a hoy para que el demo muestre datos recientes
+    const demoSales = shiftSalesDates(initialSales);
+    const demoExpenses = shiftExpensesDates(initialOperatingExpenses);
+
     setSettings(initialSettings);
     setCategories(initialCategories);
     setProducts(initialProducts);
     setBatches(initialBatches);
-    setSales(initialSales);
-    setOperatingExpenses(initialOperatingExpenses);
+    setSales(demoSales);
+    setOperatingExpenses(demoExpenses);
     setAdjustments([]);
 
     if (user && currentBusinessId) {
@@ -1667,8 +1671,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       initialCategories.forEach((c) => put('categories', c.id, c));
       initialProducts.forEach((p) => put('products', p.id, p));
       initialBatches.forEach((bt) => put('batches', bt.id, bt));
-      initialSales.forEach((s) => put('sales', s.id, s));
-      initialOperatingExpenses.forEach((e) => put('expenses', e.id, e));
+      demoSales.forEach((s) => put('sales', s.id, s));
+      demoExpenses.forEach((e) => put('expenses', e.id, e));
       b.commit().catch((err) => console.error('Firestore batch error:', err));
     } else if (currentBusinessId) {
       DATA_SUFFIXES.forEach((suffix) => {
