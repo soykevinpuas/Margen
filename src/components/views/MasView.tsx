@@ -14,6 +14,7 @@ interface MasViewProps {
   onOpenGastosOperativos: () => void;
   onOpenAjusteInventario: () => void;
   onOpenConfiguracion: () => void;
+  onOpenAgentApi?: () => void;
   onOpenLanding?: () => void;
   onOpenGastoHistorico?: () => void;
   onOpenGananciasHistoricas?: () => void;
@@ -30,6 +31,7 @@ export const MasView: React.FC<MasViewProps> = ({
   onOpenGastosOperativos,
   onOpenAjusteInventario,
   onOpenConfiguracion,
+  onOpenAgentApi,
   onOpenLanding,
   onOpenGastoHistorico,
   onOpenGananciasHistoricas,
@@ -327,6 +329,33 @@ export const MasView: React.FC<MasViewProps> = ({
               chevron_right
             </span>
           </button>
+
+          {onOpenAgentApi && (
+            <button
+              onClick={onOpenAgentApi}
+              className="w-full p-3.5 flex items-center justify-between hover:bg-surface-container-high transition-colors text-left"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <span className="material-symbols-outlined text-lg">smart_toy</span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
+                    API para Agente IA
+                    <span className="px-1.5 py-0.2 bg-primary/20 text-primary text-[9px] font-bold rounded-md">
+                      API
+                    </span>
+                  </span>
+                  <span className="text-[10px] text-on-surface-variant">
+                    Llaves de lectura y endpoint para conectar tu agente externo
+                  </span>
+                </div>
+              </div>
+              <span className="material-symbols-outlined text-primary text-lg">
+                chevron_right
+              </span>
+            </button>
+          )}
 
           <button
             onClick={onOpenConfiguracion}

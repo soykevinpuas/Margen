@@ -4,17 +4,20 @@ import { useAuth } from '../../context/AuthContext';
 import { LogOut, UserCheck, Shield, Key } from 'lucide-react';
 import { ExportExcelModal } from './ExportExcelModal';
 import { VitrinaPanel } from '../vitrina/VitrinaPanel';
+import { AgentApiPanel } from '../agente/AgentApiPanel';
 
 interface ConfiguracionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenAuth: () => void;
+  focusSection?: 'general' | 'agent-api' | null;
 }
 
 export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
   isOpen,
   onClose,
   onOpenAuth,
+  focusSection = null,
 }) => {
   const {
     settings,
@@ -98,6 +101,16 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
   const [isCreatingBusiness, setIsCreatingBusiness] = useState(false);
   const [businessError, setBusinessError] = useState<string | null>(null);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const agentApiRef = React.useRef<HTMLDivElement | null>(null);
+
+  // Desplaza directo al panel de API cuando se abre desde el acceso rápido de Más Opciones
+  useEffect(() => {
+    if (!isOpen || focusSection !== 'agent-api') return;
+    const timer = setTimeout(() => {
+      agentApiRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [isOpen, focusSection]);
 
   if (!isOpen) return null;
 
@@ -360,6 +373,11 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
 
           {/* Vitrina virtual (pública) */}
           <VitrinaPanel />
+
+          {/* API de lectura para agente IA */}
+          <div ref={agentApiRef}>
+            <AgentApiPanel />
+          </div>
 
           {/* Auth Section */}
           <div className="p-3 bg-surface-container border border-outline/30 rounded-xl space-y-2">

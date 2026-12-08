@@ -69,6 +69,7 @@ export const AppContent: React.FC = () => {
   const [isGastoHistoricoOpen, setIsGastoHistoricoOpen] = useState(false);
   const [isAjusteInventarioOpen, setIsAjusteInventarioOpen] = useState(false);
   const [isConfiguracionOpen, setIsConfiguracionOpen] = useState(false);
+  const [configFocusSection, setConfigFocusSection] = useState<'general' | 'agent-api' | null>(null);
   const [isNuevoProductoOpen, setIsNuevoProductoOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
 
@@ -288,7 +289,14 @@ export const AppContent: React.FC = () => {
               onOpenGastosOperativos={() => setIsGastosOperativosOpen(true)}
               onOpenGastoHistorico={() => setIsGastoHistoricoOpen(true)}
               onOpenAjusteInventario={() => setIsAjusteInventarioOpen(true)}
-              onOpenConfiguracion={() => setIsConfiguracionOpen(true)}
+              onOpenConfiguracion={() => {
+                setConfigFocusSection('general');
+                setIsConfiguracionOpen(true);
+              }}
+              onOpenAgentApi={() => {
+                setConfigFocusSection('agent-api');
+                setIsConfiguracionOpen(true);
+              }}
               onOpenGraficas={() => setOverlayView('graficas')}
               onEdit={editRecord}
             />
@@ -365,8 +373,12 @@ export const AppContent: React.FC = () => {
 
       <ConfiguracionModal
         isOpen={isConfiguracionOpen}
-        onClose={() => setIsConfiguracionOpen(false)}
+        onClose={() => {
+          setIsConfiguracionOpen(false);
+          setConfigFocusSection(null);
+        }}
         onOpenAuth={() => setIsAuthOpen(true)}
+        focusSection={configFocusSection}
       />
 
       <AuthModal

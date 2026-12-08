@@ -178,3 +178,22 @@ export interface InventoryAdjustment {
   notas?: string;
   createdAt: string;
 }
+
+/** Llave de acceso de solo lectura para agentes IA (vive en users/{uid}/apiKeys/{id}) */
+export interface AgentApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  token: string;
+  tokenHash: string;
+  businessId: string; // 'all' o ID de un negocio específico
+  active: boolean;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+/** Configuración compartida de la API de lectura para agentes (users/{uid}/integrations/agentApi) */
+export interface AgentApiConfig {
+  endpointUrl?: string;
+  updatedAt?: string;
+}
