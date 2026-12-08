@@ -91,6 +91,17 @@ test('API rechaza sin token, acepta token válido y respeta alcance por negocio'
     const health = await fetch(`${baseUrl}/v1/health`).then((r) => r.json());
     assert.equal(health.ok, true);
 
+    const pna = await fetch(`${baseUrl}/v1/me`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://gen-lang-client-0483115644.web.app',
+        'Access-Control-Request-Method': 'GET',
+        'Access-Control-Request-Headers': 'authorization',
+        'Access-Control-Request-Private-Network': 'true',
+      },
+    });
+    assert.equal(pna.headers.get('access-control-allow-private-network'), 'true');
+
     const noAuth = await fetch(`${baseUrl}/v1/full`);
     assert.equal(noAuth.status, 401);
 

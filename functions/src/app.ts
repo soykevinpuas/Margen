@@ -155,6 +155,13 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
   const app = express();
   const getStore = () => storeOverride ?? createFirestoreDataStore();
 
+  // Permite llamadas desde la PWA HTTPS en el navegador hacia 127.0.0.1 (Private Network Access)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.header('access-control-request-private-network') === 'true') {
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+    }
+    next();
+  });
   app.use(cors({ origin: true }));
   app.use(express.json());
 
