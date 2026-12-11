@@ -184,7 +184,8 @@ export interface AgentApiKey {
   id: string;
   name: string;
   prefix: string;
-  token: string;
+  /** Solo presente en llaves antiguas; las nuevas no almacenan el token en Firestore */
+  token?: string;
   tokenHash: string;
   businessId: string; // 'all' o ID de un negocio específico
   active: boolean;

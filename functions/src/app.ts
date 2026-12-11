@@ -28,6 +28,15 @@ import {
 export const FIRESTORE_DATABASE_ID =
   process.env.FIRESTORE_DATABASE_ID || 'ai-studio-margen-57f36e98-8ebe-42f2-ae03-681187c7fc99';
 
+export type BusinessCollectionKey =
+  | 'settings'
+  | 'categories'
+  | 'products'
+  | 'batches'
+  | 'sales'
+  | 'expenses'
+  | 'adjustments';
+
 /** Abstracción mínima del lector Firestore para permitir pruebas unitarias sin emulador */
 export interface MargenDataStore {
   getApiKeyIndex(tokenHash: string): Promise<ApiKeyIndexDoc | null>;
@@ -36,6 +45,11 @@ export interface MargenDataStore {
   getUserProfile(uid: string): Promise<UserProfile | null>;
   listBusinesses(uid: string): Promise<Business[]>;
   getBusinessRawData(uid: string, business: Business): Promise<BusinessRawData>;
+  getBusinessCollections?(
+    uid: string,
+    business: Business,
+    collections: BusinessCollectionKey[]
+  ): Promise<BusinessRawData>;
 }
 
 interface AuthenticatedRequest extends Request {
@@ -83,7 +97,25 @@ export function createFirestoreDataStore(db: Firestore = getDefaultFirestore()):
     },
 
     async getBusinessRawData(uid: string, business: Business) {
+      return this.getBusinessCollections!(uid, business, [
+        'settings',
+        'categories',
+        'products',
+        'batches',
+        'sales',
+        'expenses',
+        'adjustments',
+      ]);
+    },
+
+    async getBusinessCollections(
+      uid: string,
+      business: Business,
+      collections: BusinessCollectionKey[]
+    ) {
       const base = `users/${uid}/businesses/${business.id}`;
+      const wanted = new Set(collections);
+
       const [
         settingsSnap,
         categoriesSnap,
@@ -93,27 +125,41 @@ export function createFirestoreDataStore(db: Firestore = getDefaultFirestore()):
         expensesSnap,
         adjustmentsSnap,
       ] = await Promise.all([
-        db.doc(`${base}/settings/config`).get(),
-        db.collection(`${base}/categories`).get(),
-        db.collection(`${base}/products`).get(),
-        db.collection(`${base}/batches`).get(),
-        db.collection(`${base}/sales`).get(),
-        db.collection(`${base}/expenses`).get(),
-        db.collection(`${base}/adjustments`).get(),
+        wanted.has('settings') ? db.doc(`${base}/settings/config`).get() : Promise.resolve(null),
+        wanted.has('categories') ? db.collection(`${base}/categories`).get() : Promise.resolve(null),
+        wanted.has('products') ? db.collection(`${base}/products`).get() : Promise.resolve(null),
+        wanted.has('batches') ? db.collection(`${base}/batches`).get() : Promise.resolve(null),
+        wanted.has('sales') ? db.collection(`${base}/sales`).get() : Promise.resolve(null),
+        wanted.has('expenses') ? db.collection(`${base}/expenses`).get() : Promise.resolve(null),
+        wanted.has('adjustments')
+          ? db.collection(`${base}/adjustments`).get()
+          : Promise.resolve(null),
       ]);
 
       return {
         business,
-        settings: settingsSnap.exists ? (settingsSnap.data() as Partial<AppSettings>) : {},
-        categories: categoriesSnap.docs.map((d) => ({ ...(d.data() as Category), id: d.id })),
-        products: productsSnap.docs.map((d) => ({ ...(d.data() as Product), id: d.id })),
-        batches: batchesSnap.docs.map((d) => ({ ...(d.data() as PurchaseBatch), id: d.id })),
-        sales: salesSnap.docs.map((d) => ({ ...(d.data() as Sale), id: d.id })),
-        expenses: expensesSnap.docs.map((d) => ({ ...(d.data() as OperatingExpense), id: d.id })),
-        adjustments: adjustmentsSnap.docs.map((d) => ({
-          ...(d.data() as InventoryAdjustment),
-          id: d.id,
-        })),
+        settings: settingsSnap?.exists ? (settingsSnap.data() as Partial<AppSettings>) : {},
+        categories: categoriesSnap
+          ? categoriesSnap.docs.map((d) => ({ ...(d.data() as Category), id: d.id }))
+          : [],
+        products: productsSnap
+          ? productsSnap.docs.map((d) => ({ ...(d.data() as Product), id: d.id }))
+          : [],
+        batches: batchesSnap
+          ? batchesSnap.docs.map((d) => ({ ...(d.data() as PurchaseBatch), id: d.id }))
+          : [],
+        sales: salesSnap
+          ? salesSnap.docs.map((d) => ({ ...(d.data() as Sale), id: d.id }))
+          : [],
+        expenses: expensesSnap
+          ? expensesSnap.docs.map((d) => ({ ...(d.data() as OperatingExpense), id: d.id }))
+          : [],
+        adjustments: adjustmentsSnap
+          ? adjustmentsSnap.docs.map((d) => ({
+              ...(d.data() as InventoryAdjustment),
+              id: d.id,
+            }))
+          : [],
       };
     },
   };
@@ -296,6 +342,18 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
     };
   }
 
+  // Lee solo las colecciones necesarias cuando el store soporta lectura selectiva
+  const loadCollections = (
+    uid: string,
+    business: Business,
+    collections: BusinessCollectionKey[]
+  ) => {
+    const store = getStore();
+    return store.getBusinessCollections
+      ? store.getBusinessCollections(uid, business, collections)
+      : store.getBusinessRawData(uid, business);
+  };
+
   // Alcance de la llave + lista de negocios
   app.get('/v1/me', requireApiKey, async (req: AuthenticatedRequest, res: Response) => {
     try {
@@ -393,7 +451,13 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
         res.status(resolved.errorStatus!).json({ error: 'scope_error', message: resolved.error });
         return;
       }
-      const raw = await getStore().getBusinessRawData(req.authContext!.uid, resolved.targets[0]);
+      const raw = await loadCollections(req.authContext!.uid, resolved.targets[0], [
+        'settings',
+        'categories',
+        'products',
+        'batches',
+        'sales',
+      ]);
       const full = buildBusinessPayload(raw, {
         includeRecords: true,
         timeZone: typeof req.query.tz === 'string' ? req.query.tz : undefined,
@@ -427,6 +491,7 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
   const registerDateListRoute = <T extends { fecha?: string }>(
     routePath: string,
     responseKey: string,
+    requiredCollections: BusinessCollectionKey[],
     selectItems: (raw: BusinessRawData, req: Request) => T[]
   ) => {
     app.get(routePath, requireApiKey, async (req: AuthenticatedRequest, res: Response) => {
@@ -437,7 +502,11 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
           return;
         }
 
-        const raw = await getStore().getBusinessRawData(req.authContext!.uid, resolved.targets[0]);
+        const raw = await loadCollections(
+          req.authContext!.uid,
+          resolved.targets[0],
+          requiredCollections
+        );
         const tz = resolveTimeZone(
           typeof req.query.tz === 'string' ? req.query.tz : raw.settings.timeZone
         );
@@ -450,7 +519,8 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
           typeof req.query.to === 'string' ? req.query.to : undefined,
           tz
         );
-        const limit = parsePositiveInt(req.query.limit);
+        const rawLimit = parsePositiveInt(req.query.limit);
+        const limit = rawLimit ? Math.min(rawLimit, 2000) : undefined;
         if (limit) items = items.slice(0, limit);
 
         res.json({
@@ -465,19 +535,24 @@ export function createMargenApiApp(storeOverride?: MargenDataStore) {
     });
   };
 
-  registerDateListRoute('/v1/batches', 'batches', (raw, req) =>
+  registerDateListRoute('/v1/batches', 'batches', ['settings', 'batches'], (raw, req) =>
     parseBool(req.query.onlyAvailable)
       ? raw.batches.filter((b) => (b.cantidadDisponible || 0) > 0)
       : raw.batches
   );
 
-  registerDateListRoute('/v1/sales', 'sales', (raw, req) => {
+  registerDateListRoute('/v1/sales', 'sales', ['settings', 'sales'], (raw, req) => {
     const estado = typeof req.query.estado === 'string' ? req.query.estado.trim() : '';
     return estado ? raw.sales.filter((s) => s.estado === estado) : raw.sales;
   });
 
-  registerDateListRoute('/v1/expenses', 'expenses', (raw) => raw.expenses);
-  registerDateListRoute('/v1/adjustments', 'adjustments', (raw) => raw.adjustments);
+  registerDateListRoute('/v1/expenses', 'expenses', ['settings', 'expenses'], (raw) => raw.expenses);
+  registerDateListRoute(
+    '/v1/adjustments',
+    'adjustments',
+    ['settings', 'adjustments'],
+    (raw) => raw.adjustments
+  );
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({

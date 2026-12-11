@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatMoney } from '../../utils/calculations';
+import { computeFinancialTotals, formatMoney } from '../../utils/calculations';
 import { OperatingExpense } from '../../types';
 import { EditRecordHandler } from './EditarRegistroModal';
 
@@ -20,25 +20,18 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
   const { displayCurrency, exchangeRate } = settings;
 
   const [search, setSearch] = useState('');
-  const [filterType, setFilterType] = useState<'todos' | 'operativos' | 'compras' | 'cogs'>('todos');
+  const [filterType, setFilterType] = useState<
+    'todos' | 'operativos' | 'ventas' | 'cogs' | 'compras'
+  >('todos');
 
   if (!isOpen) return null;
 
   const confirmedSales = sales.filter((s) => s.estado === 'confirmada');
-
-  // Total COGS from sales
-  const totalCogs = confirmedSales.reduce((acc, s) => acc + s.costoUnidadesVendidasMXN, 0);
-
-  // Total Operating Expenses
-  const totalOpExp = operatingExpenses.reduce((acc, e) => acc + e.montoMXN, 0);
-
-  // Total Purchase Batches Costs (or shipping/extra expenses on purchases)
-  const totalBatchExtraExp = batches.reduce(
-    (acc, b) => acc + b.gastosDeCompra.reduce((sum, g) => sum + g.montoMXN, 0),
-    0
-  );
-
-  const grandTotalExpenses = totalCogs + totalOpExp + totalBatchExtraExp;
+  const totals = computeFinancialTotals(confirmedSales, operatingExpenses);
+  const totalCogs = totals.cogsMXN;
+  const totalSalesExp = totals.gastosDeVentaMXN;
+  const totalOpExp = totals.gastosOperativosMXN;
+  const grandTotalExpenses = totals.gastoMXN;
 
   // Combine items for detailed list
   const opExpList = operatingExpenses.map((e) => ({
@@ -54,6 +47,21 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
     raw: e as OperatingExpense | null,
   }));
 
+  const salesExpList = confirmedSales.flatMap((s) =>
+    (s.gastosDeVenta || []).map((g) => ({
+      id: `sale-exp-${s.id}-${g.id}`,
+      type: 'ventas' as const,
+      title: `${g.nombre} (Venta ${s.id})`,
+      subtitle: 'Comisión / envío de venta',
+      montoMXN: g.montoMXN,
+      fecha: s.fecha,
+      notas: s.notas,
+      tag: 'Gasto de Venta',
+      color: 'text-violet-400 bg-violet-500/10 border-violet-500/30',
+      raw: null as OperatingExpense | null,
+    }))
+  );
+
   const salesCogsList = confirmedSales.map((s) => ({
     id: `cogs-${s.id}`,
     type: 'cogs' as const,
@@ -67,24 +75,29 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
     raw: null as OperatingExpense | null,
   }));
 
+  // Informativo: los gastos extra de compra ya forman parte del costoUnitarioRealMXN (COGS)
   const batchExpList = batches.flatMap((b) =>
     b.gastosDeCompra.map((g) => ({
       id: `batch-exp-${b.id}-${g.id}`,
       type: 'compras' as const,
       title: `${g.nombre} (Lote ${b.id})`,
-      subtitle: `Proveedor: ${b.proveedor || 'N/A'}`,
+      subtitle: `Proveedor: ${b.proveedor || 'N/A'} · Prorrateado en COGS`,
       montoMXN: g.montoMXN,
       fecha: b.fecha,
       notas: b.notas,
-      tag: 'Gasto de Compra',
+      tag: 'Flete en Lote',
       color: 'text-sky-400 bg-sky-500/10 border-sky-500/30',
       raw: null as OperatingExpense | null,
     }))
   );
 
-  const allItems = [...opExpList, ...salesCogsList, ...batchExpList]
+  // En "todos" solo listamos conceptos contables reales (sin duplicar los fletes ya incluidos en COGS)
+  const baseExpenseItems = [...opExpList, ...salesExpList, ...salesCogsList];
+  const allItems = (filterType === 'compras' ? batchExpList : baseExpenseItems)
     .filter((item) => {
-      if (filterType !== 'todos' && item.type !== filterType) return false;
+      if (filterType !== 'todos' && filterType !== 'compras' && item.type !== filterType) {
+        return false;
+      }
       if (!search) return true;
       const q = search.toLowerCase();
       return item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q);
@@ -145,9 +158,9 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
             </div>
 
             <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-2 flex flex-col">
-              <span className="text-on-surface-variant">Fletes & Envíos Lotes</span>
-              <span className="font-bold text-sky-400 mt-0.5">
-                {formatMoney(totalBatchExtraExp, displayCurrency, exchangeRate)}
+              <span className="text-on-surface-variant">Gastos de Venta</span>
+              <span className="font-bold text-violet-400 mt-0.5">
+                {formatMoney(totalSalesExp, displayCurrency, exchangeRate)}
               </span>
             </div>
           </div>
@@ -177,7 +190,7 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
                   : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              Todos ({allItems.length})
+              Todos ({baseExpenseItems.length})
             </button>
             <button
               onClick={() => setFilterType('operativos')}
@@ -188,6 +201,16 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
               }`}
             >
               Operativos
+            </button>
+            <button
+              onClick={() => setFilterType('ventas')}
+              className={`px-2.5 py-1 rounded-md font-bold whitespace-nowrap transition-colors ${
+                filterType === 'ventas'
+                  ? 'bg-violet-500 text-white'
+                  : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              Gastos Venta
             </button>
             <button
               onClick={() => setFilterType('cogs')}
@@ -206,8 +229,9 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
                   ? 'bg-sky-500 text-white'
                   : 'bg-surface-container text-on-surface-variant hover:text-on-surface'
               }`}
+              title="Desglose informativo; ya va incluido en Mercancía Vendida (COGS)"
             >
-              Envíos Compras
+              Fletes Lotes (en COGS)
             </button>
           </div>
         </div>

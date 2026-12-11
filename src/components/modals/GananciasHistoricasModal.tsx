@@ -1,6 +1,10 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatMoney } from '../../utils/calculations';
+import {
+  computeFinancialTotals,
+  formatMoney,
+  getLocalDateKey,
+} from '../../utils/calculations';
 
 interface GananciasHistoricasModalProps {
   isOpen: boolean;
@@ -11,74 +15,49 @@ export const GananciasHistoricasModal: React.FC<GananciasHistoricasModalProps> =
   isOpen,
   onClose,
 }) => {
-  const { settings, sales, operatingExpenses, batches } = useApp();
+  const { settings, sales, operatingExpenses } = useApp();
   const { displayCurrency, exchangeRate } = settings;
 
   if (!isOpen) return null;
 
   const confirmedSales = sales.filter((s) => s.estado === 'confirmada');
 
-  // Overall Totals
-  const totalRevenue = confirmedSales.reduce((acc, s) => acc + s.ingresoTotalMXN, 0);
-  const totalCogs = confirmedSales.reduce((acc, s) => acc + s.costoUnidadesVendidasMXN, 0);
-  const totalOpExp = operatingExpenses.reduce((acc, e) => acc + e.montoMXN, 0);
-  const totalBatchExtraExp = batches.reduce(
-    (acc, b) => acc + b.gastosDeCompra.reduce((sum, g) => sum + g.montoMXN, 0),
-    0
-  );
-
-  const totalExpenses = totalCogs + totalOpExp + totalBatchExtraExp;
-  const netProfit = totalRevenue - totalExpenses;
-  const marginPercent = totalRevenue > 0 ? (netProfit / totalRevenue) * 100 : 0;
+  // Totales históricos reales (COGS FIFO ya incluye gastos de compra prorrateados)
+  const totals = computeFinancialTotals(confirmedSales, operatingExpenses);
+  const totalRevenue = totals.ingresosMXN;
+  const totalExpenses = totals.gastoMXN;
+  const netProfit = totals.gananciaMXN;
+  const marginPercent = totals.margenPct;
   const roiPercent = totalExpenses > 0 ? (netProfit / totalExpenses) * 100 : 0;
 
-  // Monthly Breakdown Map YYYY-MM
+  // Desglose mensual YYYY-MM usando zona horaria local
   const monthlyMap: Record<
     string,
     { monthKey: string; label: string; revenue: number; expenses: number }
   > = {};
 
-  // Process Sales
+  const ensureMonthEntry = (key: string) => {
+    if (!monthlyMap[key]) {
+      const [year, month] = key.split('-');
+      const dateObj = new Date(parseInt(year, 10), parseInt(month, 10) - 1, 1);
+      const label = dateObj.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      monthlyMap[key] = { monthKey: key, label, revenue: 0, expenses: 0 };
+    }
+    return monthlyMap[key];
+  };
+
   confirmedSales.forEach((s) => {
-    if (!s.fecha) return;
-    const key = s.fecha.slice(0, 7); // YYYY-MM
-    if (!monthlyMap[key]) {
-      const [year, month] = key.split('-');
-      const dateObj = new Date(parseInt(year), parseInt(month) - 1, 1);
-      const label = dateObj.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-      monthlyMap[key] = { monthKey: key, label, revenue: 0, expenses: 0 };
-    }
-    monthlyMap[key].revenue += s.ingresoTotalMXN;
-    monthlyMap[key].expenses += s.costoUnidadesVendidasMXN;
+    const key = getLocalDateKey(s.fecha).slice(0, 7);
+    if (!key) return;
+    const entry = ensureMonthEntry(key);
+    entry.revenue += s.ingresoTotalMXN || 0;
+    entry.expenses += (s.costoUnidadesVendidasMXN || 0) + (s.gastosDeVentaTotalMXN || 0);
   });
 
-  // Process Operating Expenses
   operatingExpenses.forEach((e) => {
-    if (!e.fecha) return;
-    const key = e.fecha.slice(0, 7);
-    if (!monthlyMap[key]) {
-      const [year, month] = key.split('-');
-      const dateObj = new Date(parseInt(year), parseInt(month) - 1, 1);
-      const label = dateObj.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-      monthlyMap[key] = { monthKey: key, label, revenue: 0, expenses: 0 };
-    }
-    monthlyMap[key].expenses += e.montoMXN;
-  });
-
-  // Process Batch Extra Expenses
-  batches.forEach((b) => {
-    if (!b.fecha) return;
-    const key = b.fecha.slice(0, 7);
-    const extraExp = b.gastosDeCompra.reduce((sum, g) => sum + g.montoMXN, 0);
-    if (extraExp > 0) {
-      if (!monthlyMap[key]) {
-        const [year, month] = key.split('-');
-        const dateObj = new Date(parseInt(year), parseInt(month) - 1, 1);
-        const label = dateObj.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
-        monthlyMap[key] = { monthKey: key, label, revenue: 0, expenses: 0 };
-      }
-      monthlyMap[key].expenses += extraExp;
-    }
+    const key = getLocalDateKey(e.fecha).slice(0, 7);
+    if (!key) return;
+    ensureMonthEntry(key).expenses += e.montoMXN || 0;
   });
 
   const sortedMonths = Object.values(monthlyMap).sort(
@@ -126,7 +105,7 @@ export const GananciasHistoricasModal: React.FC<GananciasHistoricasModalProps> =
               </span>
             </div>
             <p className="text-[10px] text-on-surface-variant mt-1">
-              Dinero real ganado descontando compras de mercancía y todos los gastos operativos.
+              Ganancia neta descontando costo FIFO de mercancía vendida, gastos de venta y gastos operativos.
             </p>
           </div>
 

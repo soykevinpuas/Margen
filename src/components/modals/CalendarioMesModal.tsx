@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ImagenZoom } from '../ImagenZoom';
-import { formatMoney, getLocalDateKey } from '../../utils/calculations';
+import {
+  computeFinancialTotals,
+  formatMoney,
+  getLocalDateKey,
+  getRangeFinancialTotals,
+} from '../../utils/calculations';
 import { EditRecordHandler } from './EditarRegistroModal';
 
 interface CalendarioMesModalProps {
@@ -62,13 +67,16 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
       (b) => b.fecha && getLocalDateKey(b.fecha) === dateKey
     );
 
-    const ingresado = daySales.reduce((acc, s) => acc + s.ingresoTotalMXN, 0);
-    const cogs = daySales.reduce((acc, s) => acc + s.costoUnidadesVendidasMXN, 0);
-    const opExp = dayExpenses.reduce((acc, e) => acc + e.montoMXN, 0);
-    const gastado = cogs + opExp;
-    const ganancia = ingresado - gastado;
+    const totals = computeFinancialTotals(daySales, dayExpenses);
 
-    return { ingresado, gastado, ganancia, daySales, dayExpenses, dayBatches };
+    return {
+      ingresado: totals.ingresosMXN,
+      gastado: totals.gastoMXN,
+      ganancia: totals.gananciaMXN,
+      daySales,
+      dayExpenses,
+      dayBatches,
+    };
   };
 
   const handlePrevMonth = () => {
@@ -86,23 +94,19 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
   const selectedStats = selectedDayKey ? getDayStats(selectedDayKey) : null;
 
   // ===== Resumen del mes (siempre visible, no requiere seleccionar un día) =====
-  const monthPrefix = `${year}-${String(month + 1).padStart(2, '0')}`;
-  const monthSales = confirmedSales.filter(
-    (s) => s.fecha && getLocalDateKey(s.fecha).startsWith(monthPrefix)
-  );
-  const monthExpenses = operatingExpenses.filter(
-    (e) => e.fecha && getLocalDateKey(e.fecha).startsWith(monthPrefix)
+  const monthStartKey = getLocalDateKey(new Date(year, month, 1, 12, 0, 0));
+  const monthEndKey = getLocalDateKey(new Date(year, month + 1, 0, 12, 0, 0));
+  const monthTotals = getRangeFinancialTotals(
+    confirmedSales,
+    operatingExpenses,
+    monthStartKey,
+    monthEndKey
   );
 
-  const monthIngresado = monthSales.reduce((acc, s) => acc + s.ingresoTotalMXN, 0);
-  const monthCogs = monthSales.reduce(
-    (acc, s) => acc + s.costoUnidadesVendidasMXN,
-    0
-  );
-  const monthGastosOperativos = monthExpenses.reduce((acc, e) => acc + e.montoMXN, 0);
-  const monthGastado = monthCogs + monthGastosOperativos;
-  const monthGanancia = monthIngresado - monthGastado;
-  const monthMargenPct = monthIngresado > 0 ? (monthGanancia / monthIngresado) * 100 : 0;
+  const monthIngresado = monthTotals.ingresosMXN;
+  const monthGastado = monthTotals.gastoMXN;
+  const monthGanancia = monthTotals.gananciaMXN;
+  const monthMargenPct = monthTotals.margenPct;
 
   const monthDayStats = Array.from({ length: daysInMonth }).map((_, i) => {
     const dateKey = getLocalDateKey(new Date(year, month, i + 1));
@@ -216,7 +220,7 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
                 Ventas
               </span>
               <span className="text-xs font-extrabold text-on-surface tabular-nums truncate">
-                {monthSales.length}
+                {monthTotals.ventasCount}
               </span>
             </div>
 
@@ -238,7 +242,7 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
               </span>
               <span
                 className="text-xs font-extrabold text-rose-300 tabular-nums truncate"
-                title={`${formatMoney(monthGastado, displayCurrency, exchangeRate)} (mercancía + ${formatMoney(monthGastosOperativos, displayCurrency, exchangeRate)} gastos op.)`}
+                title={`${formatMoney(monthGastado, displayCurrency, exchangeRate)} (mercancía + ${formatMoney(monthTotals.gastosDeVentaMXN, displayCurrency, exchangeRate)} venta + ${formatMoney(monthTotals.gastosOperativosMXN, displayCurrency, exchangeRate)} gastos op.)`}
               >
                 {formatMoney(monthGastado, displayCurrency, exchangeRate)}
               </span>

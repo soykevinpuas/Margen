@@ -361,9 +361,8 @@ export function buildBusinessPayload(
   const productosAnalizados = raw.products.map((p) => {
     const pBatches = batchesByProduct.get(p.id) ?? [];
     const pSales = salesByProduct.get(p.id) ?? [];
-    const activeBatches = pBatches
-      .filter((b) => (b.cantidadDisponible || 0) > 0)
-      .sort((a, b) => a.fecha.localeCompare(b.fecha));
+    const sortedBatches = [...pBatches].sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const activeBatches = sortedBatches.filter((b) => (b.cantidadDisponible || 0) > 0);
 
     const stockActual = activeBatches.reduce((sum, b) => sum + (b.cantidadDisponible || 0), 0);
     const valorStockCostoMXN = activeBatches.reduce(
@@ -373,8 +372,8 @@ export function buildBusinessPayload(
     const costoPromedioRealMXN =
       stockActual > 0
         ? valorStockCostoMXN / stockActual
-        : pBatches.length > 0
-          ? pBatches[pBatches.length - 1].costoUnitarioRealMXN || 0
+        : sortedBatches.length > 0
+          ? sortedBatches[sortedBatches.length - 1].costoUnitarioRealMXN || 0
           : 0;
     const costoSiguienteLoteFifoMXN =
       activeBatches.length > 0 ? activeBatches[0].costoUnitarioRealMXN || 0 : costoPromedioRealMXN;

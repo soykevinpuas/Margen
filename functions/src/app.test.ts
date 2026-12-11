@@ -141,3 +141,66 @@ test('API con alcance all soporta allBusinesses=true y OpenAPI', async () => {
     assert.equal(body.negocios[1].negocio.id, 'b-2');
   });
 });
+
+test('Rutas acotadas usan lectura selectiva de colecciones cuando está disponible', async () => {
+  const validToken = 'mg_live_selective_789';
+  const calls: string[][] = [];
+  const baseStore = makeMockStore(validToken, 'default');
+  const selectiveStore: MargenDataStore = {
+    ...baseStore,
+    async getBusinessCollections(uid, business, collections) {
+      calls.push([...collections]);
+      const raw = await baseStore.getBusinessRawData(uid, business);
+      return {
+        ...raw,
+        sales: [
+          {
+            id: 'V-CONF',
+            productoId: 'prod-default',
+            cantidad: 1,
+            precioVentaUnitarioMXN: 100,
+            ingresoTotalMXN: 100,
+            asignacionesLotes: [],
+            costoUnidadesVendidasMXN: 50,
+            gastosDeVenta: [],
+            gastosDeVentaTotalMXN: 0,
+            gananciaVentaMXN: 50,
+            margenPorcentaje: 50,
+            fecha: '2026-12-08',
+            metodoAsignacion: 'FIFO',
+            estado: 'confirmada',
+            createdAt: '2026-12-08T10:00:00Z',
+          },
+          {
+            id: 'V-CANC',
+            productoId: 'prod-default',
+            cantidad: 1,
+            precioVentaUnitarioMXN: 100,
+            ingresoTotalMXN: 100,
+            asignacionesLotes: [],
+            costoUnidadesVendidasMXN: 50,
+            gastosDeVenta: [],
+            gastosDeVentaTotalMXN: 0,
+            gananciaVentaMXN: 50,
+            margenPorcentaje: 50,
+            fecha: '2026-12-08',
+            metodoAsignacion: 'FIFO',
+            estado: 'cancelada',
+            createdAt: '2026-12-08T11:00:00Z',
+          },
+        ],
+      };
+    },
+  };
+
+  await withServer(selectiveStore, async (baseUrl) => {
+    const salesRes = await fetch(`${baseUrl}/v1/sales?estado=confirmada`, {
+      headers: { Authorization: `Bearer ${validToken}` },
+    });
+    assert.equal(salesRes.status, 200);
+    const body = (await salesRes.json()) as any;
+    assert.equal(body.count, 1);
+    assert.equal(body.sales[0].id, 'V-CONF');
+    assert.deepEqual(calls[0], ['settings', 'sales']);
+  });
+});

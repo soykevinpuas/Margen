@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { ImagenZoom } from '../ImagenZoom';
 import {
+  buildFinancialChartPoints,
   formatMoney,
   getProductBadges,
   getPeriodTotals,
-  getLocalDateKey,
   METRIC_PERIOD_LABEL,
   MetricPeriod,
 } from '../../utils/calculations';
@@ -148,43 +148,7 @@ export const InicioView: React.FC<InicioViewProps> = ({
   // Cálculo ligero: solo se ejecuta cuando la gráfica está visible.
   const chartPoints: ChartDataPoint[] = React.useMemo(() => {
     if (!showChart) return [];
-
-    const now = new Date();
-    const confirmed = sales.filter((s) => s.estado === 'confirmada');
-
-    return Array.from({ length: 7 }).map((_, i) => {
-      // Mediodía para evitar corrimiento de zona horaria al cruzar la medianoche
-      const d = new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - (6 - i),
-        12,
-        0,
-        0
-      );
-      const dayAbbr = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
-      const dayName = dayAbbr.charAt(0).toUpperCase() + dayAbbr.slice(1);
-      const dayNum = String(d.getDate()).padStart(2, '0');
-      const isToday = i === 6;
-      const label = isToday ? `Hoy ${dayNum}` : `${dayName} ${dayNum}`;
-      const dateStr = getLocalDateKey(d);
-
-      const salesOfDay = confirmed.filter(
-        (s) => s.fecha && getLocalDateKey(s.fecha) === dateStr
-      );
-      const rev = salesOfDay.reduce((sum, s) => sum + s.ingresoTotalMXN, 0);
-      const cogs = salesOfDay.reduce(
-        (sum, s) => sum + s.costoUnidadesVendidasMXN,
-        0
-      );
-      const exp = operatingExpenses
-        .filter((e) => e.fecha && getLocalDateKey(e.fecha) === dateStr)
-        .reduce((sum, e) => sum + e.montoMXN, 0);
-
-      const gastos = cogs + exp;
-
-      return { label, ingresos: rev, gastos, gananciaReal: rev - gastos };
-    });
+    return buildFinancialChartPoints(sales, operatingExpenses, 'dia');
   }, [showChart, sales, operatingExpenses]);
 
   // Top Ventas (histórico): unidades, ingresos y ganancia por producto

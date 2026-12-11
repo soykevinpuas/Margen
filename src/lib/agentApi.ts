@@ -102,22 +102,21 @@ export function subscribeAgentApiKeys(
   );
 }
 
-/** Crea una nueva API key y la indexa atómicamente en apiKeyIndex/{tokenHash} */
+/** Crea una nueva API key sin guardar el secreto en claro; solo persiste prefijo y hash SHA-256 */
 export async function createAgentApiKey(
   db: Firestore,
   uid: string,
   params: { name: string; businessId: string }
-): Promise<AgentApiKey> {
+): Promise<{ record: AgentApiKey; rawToken: string }> {
   const id = `key_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-  const token = generateApiToken();
-  const tokenHash = await sha256Hex(token);
+  const rawToken = generateApiToken();
+  const tokenHash = await sha256Hex(rawToken);
   const createdAt = new Date().toISOString();
 
   const record: AgentApiKey = {
     id,
     name: params.name.trim() || 'Agente IA',
-    prefix: buildTokenPrefix(token),
-    token,
+    prefix: buildTokenPrefix(rawToken),
     tokenHash,
     businessId: params.businessId || 'all',
     active: true,
@@ -135,7 +134,7 @@ export async function createAgentApiKey(
   });
   await batch.commit();
 
-  return record;
+  return { record, rawToken };
 }
 
 /** Activa o pausa una API key tanto en el perfil del dueño como en el índice */
@@ -147,17 +146,19 @@ export async function toggleAgentApiKey(
 ): Promise<void> {
   const batch = writeBatch(db);
   batch.set(doc(db, 'users', uid, 'apiKeys', key.id), { active }, { merge: true });
-  batch.set(
-    doc(db, 'apiKeyIndex', key.tokenHash),
-    {
-      uid,
-      keyId: key.id,
-      businessId: key.businessId || 'all',
-      active,
-      createdAt: key.createdAt,
-    },
-    { merge: true }
-  );
+  if (key.tokenHash) {
+    batch.set(
+      doc(db, 'apiKeyIndex', key.tokenHash),
+      {
+        uid,
+        keyId: key.id,
+        businessId: key.businessId || 'all',
+        active,
+        createdAt: key.createdAt,
+      },
+      { merge: true }
+    );
+  }
   await batch.commit();
 }
 

@@ -52,6 +52,9 @@ export const AgentApiPanel: React.FC = () => {
   const [creatingKey, setCreatingKey] = useState(false);
   const [busyKeyId, setBusyKeyId] = useState<string | null>(null);
   const [revealedKeys, setRevealedKeys] = useState<Record<string, boolean>>({});
+  // Tokens recién generados en memoria (solo visibles en esta sesión; nunca se guardan en Firestore)
+  const [sessionTokens, setSessionTokens] = useState<Record<string, string>>({});
+  const [justCreatedKeyId, setJustCreatedKeyId] = useState<string | null>(null);
   const [copiedFlag, setCopiedFlag] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -103,6 +106,10 @@ export const AgentApiPanel: React.FC = () => {
 
   const activeEndpoint = normalizeEndpointUrl(endpointUrl || DEFAULT_CLOUD_FUNCTION_URL);
   const activeKeysCount = keys.filter((k) => k.active).length;
+  const isHttpsToLocal =
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(activeEndpoint);
 
   const copyText = async (flag: string, text: string) => {
     try {
@@ -137,12 +144,14 @@ export const AgentApiPanel: React.FC = () => {
     setCreatingKey(true);
     setErrorMsg(null);
     try {
-      const created = await createAgentApiKey(db, user.uid, {
+      const { record, rawToken } = await createAgentApiKey(db, user.uid, {
         name: newKeyName.trim() || `Agente ${keys.length + 1}`,
         businessId: newKeyBusinessId,
       });
       setNewKeyName('');
-      setRevealedKeys((prev) => ({ ...prev, [created.id]: true }));
+      setSessionTokens((prev) => ({ ...prev, [record.id]: rawToken }));
+      setJustCreatedKeyId(record.id);
+      setRevealedKeys((prev) => ({ ...prev, [record.id]: true }));
     } catch (err) {
       console.error('Error creando API key:', err);
       setErrorMsg('No se pudo crear la API key. Verifica las reglas de Firestore.');
@@ -171,6 +180,13 @@ export const AgentApiPanel: React.FC = () => {
     setErrorMsg(null);
     try {
       await deleteAgentApiKey(db, user.uid, key);
+      setSessionTokens((prev) => {
+        if (!(key.id in prev)) return prev;
+        const next = { ...prev };
+        delete next[key.id];
+        return next;
+      });
+      if (justCreatedKeyId === key.id) setJustCreatedKeyId(null);
     } catch (err) {
       console.error('Error eliminando key:', err);
       setErrorMsg('No se pudo revocar la llave.');
@@ -193,17 +209,21 @@ export const AgentApiPanel: React.FC = () => {
         return;
       }
 
-      const activeKey = keys.find((k) => k.active && k.token);
-      if (!activeKey) {
+      const activeKey = keys.find((k) => k.active && (sessionTokens[k.id] || k.token));
+      const tokenForTest = activeKey ? sessionTokens[activeKey.id] || activeKey.token : undefined;
+      if (!activeKey || !tokenForTest) {
+        const hasKeys = keys.some((k) => k.active);
         setTestResult({
           ok: true,
-          text: 'Backend en línea (/v1/health OK). Crea una API key para probar lectura autenticada.',
+          text: hasKeys
+            ? 'Backend en línea (/v1/health OK). Tus llaves están protegidas por hash; genera una nueva si quieres probar /v1/me desde aquí.'
+            : 'Backend en línea (/v1/health OK). Crea una API key para probar lectura autenticada.',
         });
         return;
       }
 
       const meRes = await fetch(`${activeEndpoint}/v1/me`, {
-        headers: { Authorization: `Bearer ${activeKey.token}` },
+        headers: { Authorization: `Bearer ${tokenForTest}` },
       });
       if (!meRes.ok) {
         setTestResult({
@@ -378,6 +398,11 @@ export const AgentApiPanel: React.FC = () => {
         {urlMessage && (
           <p className="text-[10px] text-emerald-400 font-bold">{urlMessage}</p>
         )}
+        {isHttpsToLocal && (
+          <p className="text-[10px] text-amber-400/90 leading-snug">
+            Nota: desde HTTPS hacia <code>127.0.0.1</code>, Chromium pide permiso de red local y Safari/iOS suele bloquearlo.
+          </p>
+        )}
         {testResult && (
           <p
             className={`text-[10px] font-bold p-2 rounded-lg border ${
@@ -432,6 +457,26 @@ export const AgentApiPanel: React.FC = () => {
             )}
             Generar API Key de lectura
           </button>
+
+          {justCreatedKeyId && sessionTokens[justCreatedKeyId] && (
+            <div className="p-2.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold text-emerald-400">
+                  Copia tu token ahora — no volverá a mostrarse al cerrar esta vista
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setJustCreatedKeyId(null)}
+                  className="text-[9px] font-bold text-on-surface-variant hover:text-on-surface"
+                >
+                  Listo
+                </button>
+              </div>
+              <code className="block text-[10px] font-mono text-on-surface bg-surface-container rounded px-2 py-1 break-all">
+                {sessionTokens[justCreatedKeyId]}
+              </code>
+            </div>
+          )}
         </div>
       )}
 
@@ -446,8 +491,10 @@ export const AgentApiPanel: React.FC = () => {
           ) : keys.length > 0 ? (
             <div className="space-y-2">
               {keys.map((k) => {
-                const isRevealed = Boolean(revealedKeys[k.id]);
-                const curlCmd = `curl -sS "${activeEndpoint}/v1/full" -H "Authorization: Bearer ${k.token}"`;
+                const rawSecret = sessionTokens[k.id] || k.token;
+                const isLegacyPlaintext = !sessionTokens[k.id] && Boolean(k.token);
+                const isRevealed = Boolean(revealedKeys[k.id]) && Boolean(rawSecret);
+                const curlCmd = `curl -sS "${activeEndpoint}/v1/full" -H "Authorization: Bearer ${rawSecret || '<TU_TOKEN>'}"`;
                 const busy = busyKeyId === k.id;
                 return (
                   <div
@@ -462,6 +509,11 @@ export const AgentApiPanel: React.FC = () => {
                       <div className="min-w-0">
                         <p className="text-[11px] font-bold text-on-surface truncate">
                           {k.name}
+                          {isLegacyPlaintext && (
+                            <span className="ml-1.5 text-[9px] font-bold text-amber-400">
+                              (Legacy · conviene rotar)
+                            </span>
+                          )}
                         </p>
                         <p className="text-[9px] text-on-surface-variant truncate">
                           Alcance: {getBusinessLabel(k.businessId)}
@@ -498,34 +550,42 @@ export const AgentApiPanel: React.FC = () => {
 
                     <div className="flex items-center gap-1.5 bg-surface-container border border-outline-variant/60 rounded-lg px-2 py-1.5">
                       <code className="flex-1 text-[10px] font-mono text-on-surface truncate">
-                        {isRevealed ? k.token : k.prefix}
+                        {isRevealed ? rawSecret : k.prefix}
                       </code>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setRevealedKeys((prev) => ({ ...prev, [k.id]: !isRevealed }))
-                        }
-                        className="p-1 text-on-surface-variant hover:text-on-surface"
-                        title={isRevealed ? 'Ocultar token' : 'Mostrar token'}
-                      >
-                        {isRevealed ? (
-                          <EyeOff className="w-3.5 h-3.5" />
-                        ) : (
-                          <Eye className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => copyText(`tok-${k.id}`, k.token)}
-                        className="px-2 py-0.5 bg-surface-container-highest border border-outline-variant rounded text-[9px] font-bold text-on-surface hover:border-primary flex items-center gap-1"
-                      >
-                        {copiedFlag === `tok-${k.id}` ? (
-                          <Check className="w-3 h-3 text-emerald-400" />
-                        ) : (
-                          <Copy className="w-3 h-3" />
-                        )}
-                        Token
-                      </button>
+                      {rawSecret ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedKeys((prev) => ({ ...prev, [k.id]: !isRevealed }))
+                            }
+                            className="p-1 text-on-surface-variant hover:text-on-surface"
+                            title={isRevealed ? 'Ocultar token' : 'Mostrar token'}
+                          >
+                            {isRevealed ? (
+                              <EyeOff className="w-3.5 h-3.5" />
+                            ) : (
+                              <Eye className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => copyText(`tok-${k.id}`, rawSecret)}
+                            className="px-2 py-0.5 bg-surface-container-highest border border-outline-variant rounded text-[9px] font-bold text-on-surface hover:border-primary flex items-center gap-1"
+                          >
+                            {copiedFlag === `tok-${k.id}` ? (
+                              <Check className="w-3 h-3 text-emerald-400" />
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                            Token
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-[9px] font-bold text-on-surface-variant px-1.5">
+                          Solo hash SHA-256
+                        </span>
+                      )}
                       <button
                         type="button"
                         onClick={() => copyText(`curl-${k.id}`, curlCmd)}

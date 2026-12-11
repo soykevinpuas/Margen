@@ -155,3 +155,33 @@ test('buildBusinessPayload calcula KPIs, alertas, stock bajo y limpia data URIs'
   assert.equal(p1.tieneImagen, true);
   assert.equal(p1.imagenUrl, null);
 });
+
+test('buildBusinessPayload ordena lotes agotados por fecha al estimar costo promedio', () => {
+  const fixture = makeFixture();
+  fixture.batches = [
+    {
+      ...fixture.batches[0],
+      id: 'L-NUEVO-AGOTADO',
+      cantidadDisponible: 0,
+      costoUnitarioRealMXN: 310,
+      fecha: '2026-12-07',
+    },
+    {
+      ...fixture.batches[0],
+      id: 'L-VIEJO-AGOTADO',
+      cantidadDisponible: 0,
+      costoUnitarioRealMXN: 180,
+      fecha: '2026-11-01',
+    },
+  ];
+
+  const payload = buildBusinessPayload(fixture, {
+    now: new Date('2026-12-08T20:00:00.000Z'),
+    timeZone: 'America/Mexico_City',
+    includeRecords: true,
+  }) as any;
+
+  const p1 = payload.registros.products.find((p: any) => p.id === 'p1');
+  assert.equal(p1.stockActual, 0);
+  assert.equal(p1.costoPromedioRealMXN, 310);
+});

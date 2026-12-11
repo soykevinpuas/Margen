@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatMoney, getLocalDateKey } from '../../utils/calculations';
+import { buildFinancialChartPoints, formatMoney } from '../../utils/calculations';
 import { ChartRenderer, ChartDataPoint } from '../ChartRenderer';
 
 export const GraficasView: React.FC = () => {
@@ -19,110 +19,12 @@ export const GraficasView: React.FC = () => {
     localStorage.setItem('margen_graficas_period', p);
   };
 
-  // Filter confirmed sales
-  const confirmedSales = sales.filter((s) => s.estado === 'confirmada');
-
-  // Generate real graph points depending on selected period
-  const getChartPoints = (): ChartDataPoint[] => {
-    const now = new Date();
-    if (period === 'dia') {
-      // Last 7 days including current day
-      return Array.from({ length: 7 }).map((_, i) => {
-        // Set hour 12:00:00 to prevent timezone drift across midnight
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (6 - i), 12, 0, 0);
-        const dayAbbr = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
-        const dayName = dayAbbr.charAt(0).toUpperCase() + dayAbbr.slice(1);
-        const dayNum = String(d.getDate()).padStart(2, '0');
-        const isToday = i === 6;
-        const label = isToday ? `Hoy ${dayNum}` : `${dayName} ${dayNum}`;
-        const dateStr = getLocalDateKey(d);
-
-        const rev = confirmedSales
-          .filter((s) => s.fecha && getLocalDateKey(s.fecha) === dateStr)
-          .reduce((sum, s) => sum + s.ingresoTotalMXN, 0);
-        const cogs = confirmedSales
-          .filter((s) => s.fecha && getLocalDateKey(s.fecha) === dateStr)
-          .reduce((sum, s) => sum + s.costoUnidadesVendidasMXN, 0);
-        const exp = operatingExpenses
-          .filter((e) => e.fecha && getLocalDateKey(e.fecha) === dateStr)
-          .reduce((sum, e) => sum + e.montoMXN, 0);
-
-        const totalGastos = cogs + exp;
-        const prof = rev - totalGastos;
-
-        return { label, ingresos: rev, gastos: totalGastos, gananciaReal: prof };
-      });
-    } else if (period === 'sem') {
-      // Last 4 weeks
-      return Array.from({ length: 4 }).map((_, i) => {
-        const label = `Sem ${i + 1}`;
-        const endDay = new Date();
-        endDay.setDate(now.getDate() - (3 - i) * 7);
-        const startDay = new Date(endDay);
-        startDay.setDate(endDay.getDate() - 6);
-        const startKey = getLocalDateKey(startDay);
-        const endKey = getLocalDateKey(endDay);
-
-        const rev = confirmedSales
-          .filter((s) => {
-            if (!s.fecha) return false;
-            const sKey = getLocalDateKey(s.fecha);
-            return sKey >= startKey && sKey <= endKey;
-          })
-          .reduce((sum, s) => sum + s.ingresoTotalMXN, 0);
-
-        const cogs = confirmedSales
-          .filter((s) => {
-            if (!s.fecha) return false;
-            const sKey = getLocalDateKey(s.fecha);
-            return sKey >= startKey && sKey <= endKey;
-          })
-          .reduce((sum, s) => sum + s.costoUnidadesVendidasMXN, 0);
-
-        const exp = operatingExpenses
-          .filter((e) => {
-            if (!e.fecha) return false;
-            const eKey = getLocalDateKey(e.fecha);
-            return eKey >= startKey && eKey <= endKey;
-          })
-          .reduce((sum, e) => sum + e.montoMXN, 0);
-
-        const totalGastos = cogs + exp;
-        const prof = rev - totalGastos;
-
-        return { label, ingresos: rev, gastos: totalGastos, gananciaReal: prof };
-      });
-    } else {
-      // Last 6 months
-      return Array.from({ length: 6 }).map((_, i) => {
-        const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-        const monthName = d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '').toUpperCase();
-        const label = monthName;
-        const yearStr = d.getFullYear();
-        const monthStr = String(d.getMonth() + 1).padStart(2, '0');
-        const targetYm = `${yearStr}-${monthStr}`;
-
-        const rev = confirmedSales
-          .filter((s) => s.fecha && getLocalDateKey(s.fecha).startsWith(targetYm))
-          .reduce((sum, s) => sum + s.ingresoTotalMXN, 0);
-
-        const cogs = confirmedSales
-          .filter((s) => s.fecha && getLocalDateKey(s.fecha).startsWith(targetYm))
-          .reduce((sum, s) => sum + s.costoUnidadesVendidasMXN, 0);
-
-        const exp = operatingExpenses
-          .filter((e) => e.fecha && getLocalDateKey(e.fecha).startsWith(targetYm))
-          .reduce((sum, e) => sum + e.montoMXN, 0);
-
-        const totalGastos = cogs + exp;
-        const prof = rev - totalGastos;
-
-        return { label, ingresos: rev, gastos: totalGastos, gananciaReal: prof };
-      });
-    }
-  };
-
-  const chartPoints = getChartPoints();
+  // Puntos de gráfica calculados con el mismo criterio neto que Resumen y API
+  const chartPoints: ChartDataPoint[] = buildFinancialChartPoints(
+    sales,
+    operatingExpenses,
+    period
+  );
 
   // Dynamic KPI calculations based on selected bar/day
   const selectedPoint =

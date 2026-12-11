@@ -262,19 +262,83 @@ export function isDateInPeriod(
 }
 
 export interface PeriodTotals {
-  /** Money actually received (confirmed sales). */
+  /** Dinero ingresado por ventas confirmadas. */
   ingresosMXN: number;
-  /** Cost of the units sold. */
+  /** Costo FIFO de unidades vendidas (ya incluye gastos de compra prorrateados). */
   cogsMXN: number;
-  /** Operating expenses of the business. */
+  /** Gastos propios de cada venta (comisiones, envíos al cliente, etc.). */
+  gastosDeVentaMXN: number;
+  /** Gastos operativos del negocio. */
   gastosOperativosMXN: number;
-  /** COGS + operating expenses. */
+  /** COGS + gastos de venta + gastos operativos. */
   gastoMXN: number;
-  /** ingresos - gasto (net result of the period). */
+  /** ingresos - gasto (resultado neto). */
   gananciaMXN: number;
   ventasCount: number;
   /** ganancia / ingresos * 100 */
   margenPct: number;
+}
+
+export interface FinancialChartPoint {
+  label: string;
+  ingresos: number;
+  gastos: number;
+  gananciaReal: number;
+}
+
+/**
+ * Calcula los totales financieros netos sobre un conjunto de ventas y gastos operativos.
+ * Descuenta COGS FIFO, gastos de venta y gastos operativos sin duplicar fletes de compra.
+ */
+export function computeFinancialTotals(
+  sales: Sale[],
+  operatingExpenses: OperatingExpense[]
+): PeriodTotals {
+  const confirmedSales = sales.filter((s) => s.estado === 'confirmada');
+  const ingresosMXN = confirmedSales.reduce((acc, s) => acc + (s.ingresoTotalMXN || 0), 0);
+  const cogsMXN = confirmedSales.reduce((acc, s) => acc + (s.costoUnidadesVendidasMXN || 0), 0);
+  const gastosDeVentaMXN = confirmedSales.reduce(
+    (acc, s) => acc + (s.gastosDeVentaTotalMXN || 0),
+    0
+  );
+  const gastosOperativosMXN = operatingExpenses.reduce(
+    (acc, e) => acc + (e.montoMXN || 0),
+    0
+  );
+
+  const gastoMXN = cogsMXN + gastosDeVentaMXN + gastosOperativosMXN;
+  const gananciaMXN = ingresosMXN - gastoMXN;
+
+  return {
+    ingresosMXN,
+    cogsMXN,
+    gastosDeVentaMXN,
+    gastosOperativosMXN,
+    gastoMXN,
+    gananciaMXN,
+    ventasCount: confirmedSales.length,
+    margenPct: ingresosMXN > 0 ? (gananciaMXN / ingresosMXN) * 100 : 0,
+  };
+}
+
+/**
+ * Agrega ventas confirmadas y gastos operativos para un rango inclusivo [startKey, endKey] (YYYY-MM-DD).
+ */
+export function getRangeFinancialTotals(
+  sales: Sale[],
+  operatingExpenses: OperatingExpense[],
+  startKey: string,
+  endKey: string
+): PeriodTotals {
+  const inRange = (dateInput?: string) => {
+    const key = getLocalDateKey(dateInput);
+    return key !== '' && key >= startKey && key <= endKey;
+  };
+
+  return computeFinancialTotals(
+    sales.filter((s) => inRange(s.fecha)),
+    operatingExpenses.filter((e) => inRange(e.fecha))
+  );
 }
 
 /**
@@ -288,35 +352,83 @@ export function getPeriodTotals(
   reference: Date = new Date()
 ): PeriodTotals {
   const { startKey, endKey } = getPeriodRange(period, reference);
-  const inRange = (dateInput?: string) => {
-    const key = getLocalDateKey(dateInput);
-    return key !== '' && key >= startKey && key <= endKey;
-  };
+  return getRangeFinancialTotals(sales, operatingExpenses, startKey, endKey);
+}
 
-  const periodSales = sales.filter(
-    (s) => s.estado === 'confirmada' && inRange(s.fecha)
-  );
-  const ingresosMXN = periodSales.reduce((acc, s) => acc + s.ingresoTotalMXN, 0);
-  const cogsMXN = periodSales.reduce(
-    (acc, s) => acc + s.costoUnidadesVendidasMXN,
-    0
-  );
-  const gastosOperativosMXN = operatingExpenses
-    .filter((e) => inRange(e.fecha))
-    .reduce((acc, e) => acc + e.montoMXN, 0);
+/**
+ * Genera puntos diarios/semanales/mensuales consistentes para gráficas financieras.
+ */
+export function buildFinancialChartPoints(
+  sales: Sale[],
+  operatingExpenses: OperatingExpense[],
+  period: MetricPeriod,
+  reference: Date = new Date()
+): FinancialChartPoint[] {
+  const year = reference.getFullYear();
+  const month = reference.getMonth();
+  const day = reference.getDate();
 
-  const gastoMXN = cogsMXN + gastosOperativosMXN;
-  const gananciaMXN = ingresosMXN - gastoMXN;
+  if (period === 'dia') {
+    return Array.from({ length: 7 }).map((_, i) => {
+      // Mediodía para evitar corrimiento de zona horaria al cruzar medianoche
+      const d = new Date(year, month, day - (6 - i), 12, 0, 0);
+      const dayAbbr = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
+      const dayName = dayAbbr.charAt(0).toUpperCase() + dayAbbr.slice(1);
+      const dayNum = String(d.getDate()).padStart(2, '0');
+      const label = i === 6 ? `Hoy ${dayNum}` : `${dayName} ${dayNum}`;
+      const dateStr = getLocalDateKey(d);
+      const totals = getRangeFinancialTotals(sales, operatingExpenses, dateStr, dateStr);
+      return {
+        label,
+        ingresos: totals.ingresosMXN,
+        gastos: totals.gastoMXN,
+        gananciaReal: totals.gananciaMXN,
+      };
+    });
+  }
 
-  return {
-    ingresosMXN,
-    cogsMXN,
-    gastosOperativosMXN,
-    gastoMXN,
-    gananciaMXN,
-    ventasCount: periodSales.length,
-    margenPct: ingresosMXN > 0 ? (gananciaMXN / ingresosMXN) * 100 : 0,
-  };
+  if (period === 'sem') {
+    return Array.from({ length: 4 }).map((_, i) => {
+      const endDay = new Date(year, month, day - (3 - i) * 7, 12, 0, 0);
+      const startDay = new Date(
+        endDay.getFullYear(),
+        endDay.getMonth(),
+        endDay.getDate() - 6,
+        12,
+        0,
+        0
+      );
+      const totals = getRangeFinancialTotals(
+        sales,
+        operatingExpenses,
+        getLocalDateKey(startDay),
+        getLocalDateKey(endDay)
+      );
+      return {
+        label: `Sem ${i + 1}`,
+        ingresos: totals.ingresosMXN,
+        gastos: totals.gastoMXN,
+        gananciaReal: totals.gananciaMXN,
+      };
+    });
+  }
+
+  return Array.from({ length: 6 }).map((_, i) => {
+    const d = new Date(year, month - (5 - i), 1, 12, 0, 0);
+    const label = d
+      .toLocaleDateString('es-ES', { month: 'short' })
+      .replace('.', '')
+      .toUpperCase();
+    const startKey = getLocalDateKey(new Date(d.getFullYear(), d.getMonth(), 1, 12, 0, 0));
+    const endKey = getLocalDateKey(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12, 0, 0));
+    const totals = getRangeFinancialTotals(sales, operatingExpenses, startKey, endKey);
+    return {
+      label,
+      ingresos: totals.ingresosMXN,
+      gastos: totals.gastoMXN,
+      gananciaReal: totals.gananciaMXN,
+    };
+  });
 }
 
 /**
