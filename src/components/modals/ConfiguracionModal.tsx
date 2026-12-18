@@ -5,6 +5,18 @@ import { LogOut, UserCheck, Shield, Key } from 'lucide-react';
 import { ExportExcelModal } from './ExportExcelModal';
 import { VitrinaPanel } from '../vitrina/VitrinaPanel';
 import { AgentApiPanel } from '../agente/AgentApiPanel';
+import {
+  ACCENT_THEMES,
+  BACKGROUND_THEMES,
+  CHART_TYPE_OPTIONS,
+  DEFAULT_METRIC_COLORS,
+  METRIC_SWATCHES,
+  THEME_PRESETS,
+  normalizeChartType,
+  resolveChartConfig,
+  resolveMetricColors,
+} from '../../lib/theme';
+import type { ChartConfig, ChartType, MetricColors } from '../../types';
 
 interface ConfiguracionModalProps {
   isOpen: boolean;
@@ -42,8 +54,14 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
   );
   const [primaryColor, setPrimaryColor] = useState(settings?.primaryColor || 'emerald');
   const [backgroundColor, setBackgroundColor] = useState(settings?.backgroundColor || 'dark');
-  const [chartType, setChartType] = useState<'barras' | 'lineas' | 'puntos' | 'radial'>(
-    settings?.chartType || 'barras'
+  const [metricColors, setMetricColors] = useState<MetricColors>(() =>
+    resolveMetricColors(settings?.metricColors)
+  );
+  const [chartType, setChartType] = useState<ChartType>(() =>
+    normalizeChartType(settings?.chartType)
+  );
+  const [chartConfig, setChartConfig] = useState<ChartConfig>(() =>
+    resolveChartConfig(settings?.chartConfig)
   );
 
   // Excel Modal state
@@ -58,29 +76,11 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
       setMinStockDefault((settings.defaultMinStock ?? 2).toString());
       setPrimaryColor(settings.primaryColor || 'emerald');
       setBackgroundColor(settings.backgroundColor || 'dark');
-      setChartType(settings.chartType || 'barras');
+      setMetricColors(resolveMetricColors(settings.metricColors));
+      setChartType(normalizeChartType(settings.chartType));
+      setChartConfig(resolveChartConfig(settings.chartConfig));
     }
   }, [isOpen, settings]);
-
-  const themeOptions = [
-    { id: 'emerald', name: 'Esmeralda', hex: '#10b981', bgClass: 'bg-[#10b981]' },
-    { id: 'violet', name: 'Violeta', hex: '#8b5cf6', bgClass: 'bg-[#8b5cf6]' },
-    { id: 'blue', name: 'Cobalto', hex: '#3b82f6', bgClass: 'bg-[#3b82f6]' },
-    { id: 'amber', name: 'Ámbar', hex: '#f59e0b', bgClass: 'bg-[#f59e0b]' },
-    { id: 'rose', name: 'Rosa Cobre', hex: '#f43f5e', bgClass: 'bg-[#f43f5e]' },
-    { id: 'teal', name: 'Turquesa', hex: '#14b8a6', bgClass: 'bg-[#14b8a6]' },
-  ];
-
-  const bgOptions = [
-    { id: 'dark', name: 'Oscuro Margen', colorHex: '#090d16' },
-    { id: 'black', name: 'Negro Absoluto', colorHex: '#000000' },
-    { id: 'charcoal', name: 'Gris Carbón', colorHex: '#121212' },
-    { id: 'midnight', name: 'Azul Noche', colorHex: '#0b132b' },
-    { id: 'zinc', name: 'Gris Grafito', colorHex: '#18181b' },
-    { id: 'warm', name: 'Sombra Cálida', colorHex: '#1c1917' },
-    { id: 'slate', name: 'Azul Abismo', colorHex: '#0f172a' },
-    { id: 'emerald_dark', name: 'Verde Oscuro', colorHex: '#051c14' },
-  ];
 
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
@@ -191,7 +191,9 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
       defaultMinStock: parseInt(minStockDefault) || 2,
       primaryColor,
       backgroundColor,
+      metricColors,
       chartType,
+      chartConfig,
     });
     setIsSaving(false);
     onClose();
@@ -584,78 +586,263 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
             />
           </div>
 
-          {/* Tipo de Gráficas */}
-          <div>
-            <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] mb-1 flex items-center gap-1.5">
+          {/* Tipo de Gráficas y Personalización */}
+          <div className="p-3 bg-surface-container border border-outline/30 rounded-xl space-y-3">
+            <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[14px] text-primary">bar_chart</span>
-              Tipo de Gráficas Preferido
+              Gráficas y Visualización de Datos
             </label>
+
             <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setChartType('barras')}
-                className={`p-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all ${
-                  chartType === 'barras'
-                    ? 'bg-primary text-on-primary border-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary/50'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">bar_chart</span>
-                Barras
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setChartType('lineas')}
-                className={`p-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all ${
-                  chartType === 'lineas'
-                    ? 'bg-primary text-on-primary border-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary/50'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">show_chart</span>
-                Líneas
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setChartType('puntos')}
-                className={`p-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all ${
-                  chartType === 'puntos'
-                    ? 'bg-primary text-on-primary border-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary/50'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">scatter_plot</span>
-                Puntos
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setChartType('radial')}
-                className={`p-2.5 rounded-xl border flex items-center gap-2 text-xs font-bold transition-all ${
-                  chartType === 'radial'
-                    ? 'bg-primary text-on-primary border-primary shadow-sm'
-                    : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary/50'
-                }`}
-              >
-                <span className="material-symbols-outlined text-[18px]">donut_large</span>
-                Radial / Dona
-              </button>
+              {CHART_TYPE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setChartType(opt.id)}
+                  className={`p-2.5 rounded-xl border text-left transition-all flex flex-col gap-1 ${
+                    chartType === opt.id
+                      ? 'bg-primary text-on-primary border-primary shadow-sm'
+                      : 'bg-surface-container-highest/40 text-on-surface border-outline-variant hover:border-primary/50'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-bold">
+                    <span className="material-symbols-outlined text-[17px]">{opt.icon}</span>
+                    <span className="truncate">{opt.name}</span>
+                  </div>
+                  <span
+                    className={`text-[9px] leading-snug ${
+                      chartType === opt.id ? 'opacity-85' : 'text-on-surface-variant'
+                    }`}
+                  >
+                    {opt.desc}
+                  </span>
+                </button>
+              ))}
             </div>
-            <p className="text-[9px] text-on-surface-variant mt-1">
-              Aplica a la vista de reportes y a las mini-gráficas del Dashboard.
-            </p>
+
+            {/* Opciones de visualización */}
+            <div className="pt-2 border-t border-outline-variant/40 space-y-2">
+              <span className="block font-bold text-on-surface-variant uppercase tracking-wider text-[9px]">
+                Series y Detalles Visibles
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { key: 'showIngresos', label: 'Ingresos', color: metricColors.ingreso },
+                    { key: 'showGastos', label: 'Gastos', color: metricColors.gasto },
+                    { key: 'showGanancia', label: 'Ganancia', color: metricColors.ganancia },
+                  ] as const
+                ).map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() =>
+                      setChartConfig((prev) => {
+                        const next = { ...prev, [s.key]: !prev[s.key] };
+                        if (!next.showIngresos && !next.showGastos && !next.showGanancia) return prev;
+                        return next;
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-full border text-[10px] font-bold flex items-center gap-1.5 transition-all ${
+                      chartConfig[s.key]
+                        ? 'bg-surface-container-highest border-outline text-on-surface'
+                        : 'border-outline-variant/50 text-on-surface-variant/50 opacity-50'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: s.color }}
+                    />
+                    {s.label}
+                  </button>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setChartConfig((prev) => ({ ...prev, showValues: !prev.showValues }))
+                  }
+                  className={`px-2.5 py-1 rounded-full border text-[10px] font-bold transition-all ${
+                    chartConfig.showValues
+                      ? 'bg-primary/15 border-primary/40 text-primary'
+                      : 'border-outline-variant text-on-surface-variant'
+                  }`}
+                >
+                  Mostrar Valores $
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setChartConfig((prev) => ({ ...prev, showGrid: !prev.showGrid }))
+                  }
+                  className={`px-2.5 py-1 rounded-full border text-[10px] font-bold transition-all ${
+                    chartConfig.showGrid
+                      ? 'bg-primary/15 border-primary/40 text-primary'
+                      : 'border-outline-variant text-on-surface-variant'
+                  }`}
+                >
+                  Líneas Guía
+                </button>
+              </div>
+            </div>
           </div>
 
-          {/* Color del Tema / Detalles */}
+          {/* Colores de Ingreso, Gasto y Ganancia */}
+          <div className="p-3 bg-surface-container border border-outline/30 rounded-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="font-bold text-on-surface-variant uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[14px] text-primary">colorize</span>
+                Colores: Ingreso · Gasto · Ganancia
+              </label>
+              <button
+                type="button"
+                onClick={() => setMetricColors({ ...DEFAULT_METRIC_COLORS })}
+                className="text-[10px] font-bold text-primary hover:underline"
+              >
+                Restablecer
+              </button>
+            </div>
+
+            {/* Vista previa rápida */}
+            <div className="grid grid-cols-3 gap-2 p-2 rounded-lg bg-surface-container-highest/30 border border-outline-variant/40">
+              {(
+                [
+                  { key: 'ingreso', label: 'Ingreso', sample: '$4,800' },
+                  { key: 'gasto', label: 'Gasto', sample: '$1,900' },
+                  { key: 'ganancia', label: 'Ganancia', sample: '+$2,900' },
+                ] as const
+              ).map((item) => (
+                <div key={item.key} className="text-center space-y-1">
+                  <div
+                    className="h-1.5 rounded-full mx-auto w-10"
+                    style={{ backgroundColor: metricColors[item.key] }}
+                  />
+                  <span
+                    className="block text-[9px] font-bold uppercase"
+                    style={{ color: metricColors[item.key] }}
+                  >
+                    {item.label}
+                  </span>
+                  <span className="block text-[10px] font-extrabold text-on-surface">
+                    {item.sample}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {(
+              [
+                { key: 'ingreso', label: 'Color de Ingresos' },
+                { key: 'gasto', label: 'Color de Gastos' },
+                { key: 'ganancia', label: 'Color de Ganancia' },
+              ] as const
+            ).map((row) => (
+              <div key={row.key} className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-on-surface-variant">{row.label}</span>
+                  <label className="flex items-center gap-1.5 cursor-pointer text-[10px] font-mono text-on-surface-variant">
+                    <span>{metricColors[row.key]}</span>
+                    <input
+                      type="color"
+                      value={metricColors[row.key]}
+                      onChange={(e) =>
+                        setMetricColors((prev) => ({ ...prev, [row.key]: e.target.value }))
+                      }
+                      className="w-6 h-6 rounded border border-outline-variant bg-transparent cursor-pointer"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {METRIC_SWATCHES.map((hex) => {
+                    const active = metricColors[row.key].toLowerCase() === hex.toLowerCase();
+                    return (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() =>
+                          setMetricColors((prev) => ({ ...prev, [row.key]: hex }))
+                        }
+                        style={{ backgroundColor: hex }}
+                        className={`w-5 h-5 rounded-full transition-transform ${
+                          active ? 'ring-2 ring-white scale-110' : 'opacity-80 hover:opacity-100'
+                        }`}
+                        title={hex}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Temas Rápidos (Presets completos de 1 toque) */}
+          <div className="space-y-2">
+            <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[14px] text-primary">auto_awesome</span>
+              Temas Rápidos (Combinaciones Listas)
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {THEME_PRESETS.map((preset) => {
+                const bgObj = BACKGROUND_THEMES.find((b) => b.id === preset.backgroundColor);
+                const accObj = ACCENT_THEMES.find((a) => a.id === preset.primaryColor);
+                const isSelected =
+                  primaryColor === preset.primaryColor &&
+                  backgroundColor === preset.backgroundColor;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      setPrimaryColor(preset.primaryColor);
+                      setBackgroundColor(preset.backgroundColor);
+                      setMetricColors({ ...preset.metricColors });
+                    }}
+                    className={`p-2 rounded-xl border text-left transition-all space-y-1.5 ${
+                      isSelected
+                        ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                        : 'border-outline-variant bg-surface-container hover:border-outline'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1">
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/25"
+                        style={{ backgroundColor: bgObj?.bg }}
+                      />
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-white/25"
+                        style={{ backgroundColor: accObj?.hex }}
+                      />
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: preset.metricColors.ingreso }}
+                      />
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: preset.metricColors.gasto }}
+                      />
+                      <span
+                        className="w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: preset.metricColors.ganancia }}
+                      />
+                    </div>
+                    <span className="block text-[11px] font-bold text-on-surface truncate">
+                      {preset.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Color Principal y Accent */}
           <div>
             <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] mb-2 flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[14px] text-primary">palette</span>
-              Color Principal y Accent
+              Color Principal y Accent ({ACCENT_THEMES.length})
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {themeOptions.map((opt) => (
+              {ACCENT_THEMES.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
@@ -666,21 +853,24 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
                       : 'border-outline-variant bg-surface-container hover:border-outline'
                   }`}
                 >
-                  <div className={`w-3.5 h-3.5 rounded-full ${opt.bgClass} border border-white/20 shrink-0`} />
+                  <div
+                    className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
+                    style={{ backgroundColor: opt.hex }}
+                  />
                   <span className="text-[11px] font-bold text-on-surface truncate">{opt.name}</span>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Color de Fondo */}
+          {/* Color de Fondo (Oscuros y Claros) */}
           <div>
             <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] mb-2 flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[14px] text-primary">format_paint</span>
-              Color de Fondo (Tema Oscuro Neutro)
+              Tema de Fondo (Oscuros y Claros)
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {bgOptions.map((opt) => (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {BACKGROUND_THEMES.map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
@@ -692,15 +882,15 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
                   }`}
                 >
                   <div
-                    className="w-3.5 h-3.5 rounded-full border border-white/20 shrink-0"
-                    style={{ backgroundColor: opt.colorHex }}
+                    className="w-3.5 h-3.5 rounded-full border border-outline shrink-0"
+                    style={{ backgroundColor: opt.bg }}
                   />
                   <span className="text-[11px] font-bold text-on-surface truncate">{opt.name}</span>
                 </button>
               ))}
             </div>
             <p className="text-[9px] text-on-surface-variant mt-1">
-              Colores seleccionados para garantizar alto contraste y legibilidad con las tarjetas y texto.
+              Incluye modos AMOLED, oscuros de alto contraste y 2 temas claros para exteriores.
             </p>
           </div>
 

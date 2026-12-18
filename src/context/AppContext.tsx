@@ -14,6 +14,11 @@ import {
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { syncVitrinaIndex } from '../lib/vitrina';
+import {
+  ACCENT_THEMES,
+  BACKGROUND_THEMES,
+  resolveMetricColors,
+} from '../lib/theme';
 import { useAuth } from './AuthContext';
 import {
   AppSettings,
@@ -820,52 +825,39 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => clearTimeout(timer);
   }, [batches, products, user, currentBusinessId]);
 
-  // Apply custom primary theme color and background color
+  // Aplica tema (color principal, fondo claro/oscuro y colores de Ingreso/Gasto/Ganancia)
   useEffect(() => {
-    const colorMap: Record<string, { primary: string; onPrimary: string }> = {
-      emerald: { primary: '#10b981', onPrimary: '#022c22' },
-      violet: { primary: '#8b5cf6', onPrimary: '#1e1b4b' },
-      blue: { primary: '#3b82f6', onPrimary: '#172554' },
-      amber: { primary: '#f59e0b', onPrimary: '#451a03' },
-      rose: { primary: '#f43f5e', onPrimary: '#4c0519' },
-      teal: { primary: '#14b8a6', onPrimary: '#042f2e' },
-    };
-
     const colorKey = settings.primaryColor || 'emerald';
-    const selected =
-      colorMap[colorKey] ||
-      (colorKey.startsWith('#')
-        ? { primary: colorKey, onPrimary: '#ffffff' }
-        : colorMap.emerald);
+    const foundAccent = ACCENT_THEMES.find((t) => t.id === colorKey);
+    const primaryHex = foundAccent?.hex || (colorKey.startsWith('#') ? colorKey : ACCENT_THEMES[0].hex);
+    const onPrimaryHex = foundAccent?.onPrimary || '#ffffff';
 
-    document.documentElement.style.setProperty('--color-primary', selected.primary);
-    document.documentElement.style.setProperty('--color-on-primary', selected.onPrimary);
-
-    // Background color palette
-    const bgMap: Record<string, { bg: string; surface: string; container: string }> = {
-      dark: { bg: '#090d16', surface: '#111827', container: '#1f2937' },
-      black: { bg: '#000000', surface: '#111111', container: '#1c1c1c' },
-      charcoal: { bg: '#121212', surface: '#1e1e1e', container: '#2a2a2a' },
-      midnight: { bg: '#0b132b', surface: '#1c2541', container: '#2b3a55' },
-      zinc: { bg: '#18181b', surface: '#27272a', container: '#3f3f46' },
-      warm: { bg: '#1c1917', surface: '#292524', container: '#44403c' },
-      slate: { bg: '#0f172a', surface: '#1e293b', container: '#334155' },
-      emerald_dark: { bg: '#051c14', surface: '#0a2e22', container: '#134e3a' },
-    };
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--color-primary', primaryHex);
+    rootStyle.setProperty('--color-on-primary', onPrimaryHex);
 
     const bgKey = settings.backgroundColor || 'dark';
     const selectedBg =
-      bgMap[bgKey] ||
-      (bgKey.startsWith('#')
-        ? { bg: bgKey, surface: '#111827', container: '#1f2937' }
-        : bgMap.dark);
+      BACKGROUND_THEMES.find((b) => b.id === bgKey) || BACKGROUND_THEMES[0];
 
-    document.documentElement.style.setProperty('--color-background', selectedBg.bg);
-    document.documentElement.style.setProperty('--color-surface', selectedBg.surface);
-    document.documentElement.style.setProperty('--color-surface-container', selectedBg.container);
+    rootStyle.setProperty('--color-background', selectedBg.bg);
+    rootStyle.setProperty('--color-surface', selectedBg.surface);
+    rootStyle.setProperty('--color-surface-container', selectedBg.container);
+    rootStyle.setProperty('--color-surface-container-high', selectedBg.containerHigh);
+    rootStyle.setProperty('--color-surface-container-highest', selectedBg.containerHighest);
+    rootStyle.setProperty('--color-on-surface', selectedBg.onSurface);
+    rootStyle.setProperty('--color-on-surface-variant', selectedBg.onSurfaceVariant);
+    rootStyle.setProperty('--color-outline', selectedBg.outline);
+    rootStyle.setProperty('--color-outline-variant', selectedBg.outlineVariant);
 
-    // Apply directly to root html, body and meta theme-color to prevent static color on scroll/overscroll
-    document.documentElement.style.backgroundColor = selectedBg.bg;
+    // Colores semánticos personalizables de Ingreso, Gasto y Ganancia
+    const metrics = resolveMetricColors(settings.metricColors);
+    rootStyle.setProperty('--color-metric-ingreso', metrics.ingreso);
+    rootStyle.setProperty('--color-metric-gasto', metrics.gasto);
+    rootStyle.setProperty('--color-metric-ganancia', metrics.ganancia);
+
+    // Aplica directo a html, body y meta theme-color para evitar flashes al hacer scroll
+    rootStyle.backgroundColor = selectedBg.bg;
     if (document.body) {
       document.body.style.backgroundColor = selectedBg.bg;
     }
@@ -873,7 +865,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (themeMeta) {
       themeMeta.setAttribute('content', selectedBg.bg);
     }
-  }, [settings.primaryColor, settings.backgroundColor]);
+  }, [settings.primaryColor, settings.backgroundColor, settings.metricColors]);
 
   // ---------- Guest persistence (namespaced by businessId) ----------
   const persistGuest = (suffix: string, value: unknown) => {

@@ -22,6 +22,22 @@ export interface UserProfile {
   updatedAt?: string;
 }
 
+export type ChartType = 'barras' | 'area' | 'apiladas' | 'flujo';
+
+export interface MetricColors {
+  ingreso: string;
+  gasto: string;
+  ganancia: string;
+}
+
+export interface ChartConfig {
+  showIngresos: boolean;
+  showGastos: boolean;
+  showGanancia: boolean;
+  showValues: boolean;
+  showGrid: boolean;
+}
+
 export interface AppSettings {
   businessName: string;
   displayCurrency: Currency;
@@ -31,7 +47,12 @@ export interface AppSettings {
   timeZone: string;
   primaryColor?: string;
   backgroundColor?: string;
-  chartType?: 'barras' | 'lineas' | 'puntos' | 'radial';
+  /** Colores personalizables para Ingresos, Gastos y Ganancia */
+  metricColors?: MetricColors;
+  /** Tipo de gráfica preferido (admite valores legacy 'lineas'/'puntos'/'radial' al leer) */
+  chartType?: ChartType | 'lineas' | 'puntos' | 'radial';
+  /** Opciones de visualización en gráficas (series visibles, valores, cuadrícula) */
+  chartConfig?: ChartConfig;
   /** Canales de venta personalizados del negocio (ej. WhatsApp, Instagram, Tienda) */
   salesChannels?: string[];
   /** Configuración de la vitrina virtual pública (embed en settings/config) */
