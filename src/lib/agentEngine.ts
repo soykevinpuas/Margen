@@ -19,8 +19,8 @@ const GEMINI_KEY_STORAGE = 'margen_gemini_api_key_v1';
 const GEMINI_MODEL_STORAGE = 'margen_gemini_model_v1';
 
 export const GEMINI_MODELS = [
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash (Recomendado)' },
-  { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite (Más rápido)' },
+  { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (Recomendado)' },
+  { id: 'gemini-3.5-flash', label: 'Gemini 3.5 Flash' },
 ] as const;
 
 export type GeminiModelId = (typeof GEMINI_MODELS)[number]['id'];
@@ -41,12 +41,12 @@ export function setGeminiApiKey(key: string): void {
 }
 
 export function getGeminiModel(): GeminiModelId {
-  if (typeof window === 'undefined') return 'gemini-2.5-flash';
+  if (typeof window === 'undefined') return 'gemini-3.5-flash-lite';
   const saved = localStorage.getItem(GEMINI_MODEL_STORAGE);
   if (saved && GEMINI_MODELS.some((m) => m.id === saved)) {
     return saved as GeminiModelId;
   }
-  return 'gemini-2.5-flash';
+  return 'gemini-3.5-flash-lite';
 }
 
 export function setGeminiModel(model: GeminiModelId): void {

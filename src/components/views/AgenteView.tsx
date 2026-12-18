@@ -161,7 +161,7 @@ export const AgenteView: React.FC = () => {
           'Tu API key de Gemini parece inválida o sin permisos. Revísala en el botón de Ajustes arriba.';
       } else if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(raw)) {
         friendly =
-          'Se alcanzó el límite temporal del Free Tier de Gemini. Espera unos segundos o cambia a Gemini 2.5 Flash-Lite en el botón de Ajustes.';
+          'Se alcanzó el límite temporal del Free Tier de Gemini. Espera unos segundos e intenta de nuevo.';
       } else if (/404|NOT_FOUND|not found/i.test(raw)) {
         friendly =
           'El modelo seleccionado no está disponible para tu key. Prueba cambiar el modelo en el botón de Ajustes arriba.';
