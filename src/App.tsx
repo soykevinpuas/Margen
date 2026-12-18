@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { Navbar, TabType } from './components/Navbar';
+import { SplashScreen } from './components/SplashScreen';
 import { InicioView } from './components/views/InicioView';
 import { InventarioView } from './components/views/InventarioView';
 import { VenderView } from './components/views/VenderView';
@@ -56,6 +58,13 @@ export const AppContent: React.FC = () => {
     resetToSeedData();
     setDemoPending(false);
   }, [demoPending, guestMode, currentBusinessId, businessLoading, resetToSeedData]);
+
+  // Mantiene el splash inicial al menos 750ms para que el trazo del logo complete limpio
+  const [minSplashDone, setMinSplashDone] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setMinSplashDone(true), 750);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Modo vitrina pública: se renderiza ANTES del gate de auth (sin Header/Navbar)
   const vitrinaSlug = window.location.pathname.match(VITRINA_PATH_REGEX)?.[1];
@@ -129,31 +138,16 @@ export const AppContent: React.FC = () => {
     setOverlayView('vender');
   };
 
-  // 1. Loading State
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-on-surface">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary to-secondary p-0.5 animate-bounce">
-          <div className="w-full h-full bg-surface rounded-[14px] flex items-center justify-center font-extrabold text-primary text-lg">
-            %
-          </div>
-        </div>
-        <p className="text-xs font-semibold text-on-surface-variant">Cargando Margen...</p>
-      </div>
-    );
-  }
+  const isBootLoading = loading || (!!user && businessLoading);
+  const showSplash = isBootLoading || !minSplashDone;
+  const splashMessage = loading ? 'Cargando Margen...' : 'Sincronizando negocio...';
 
-  // 1.5. Business Loading State (switching business / first load)
-  if (user && businessLoading) {
+  // 1. Mientras Firebase Auth o el negocio siguen cargando, mostramos solo el SplashScreen
+  if (isBootLoading) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-on-surface">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary to-secondary p-0.5 animate-bounce">
-          <div className="w-full h-full bg-surface rounded-[14px] flex items-center justify-center font-extrabold text-primary text-lg">
-            %
-          </div>
-        </div>
-        <p className="text-xs font-semibold text-on-surface-variant">Cargando negocio...</p>
-      </div>
+      <AnimatePresence>
+        <SplashScreen message={splashMessage} />
+      </AnimatePresence>
     );
   }
 
@@ -161,6 +155,9 @@ export const AppContent: React.FC = () => {
   if (!user && !guestMode) {
     return (
       <>
+        <AnimatePresence>
+          {showSplash && <SplashScreen message={splashMessage} />}
+        </AnimatePresence>
         <LandingPage
           onEnterApp={handleEnterDemo}
           onOpenAuth={() => setIsAuthOpen(true)}
@@ -193,6 +190,9 @@ export const AppContent: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background text-on-surface font-sans flex flex-col lg:flex-row items-center lg:items-stretch justify-start antialiased selection:bg-primary selection:text-on-primary">
+      <AnimatePresence>
+        {showSplash && <SplashScreen message={splashMessage} />}
+      </AnimatePresence>
       {/* Sidebar (desktop) */}
       <div className="hidden lg:block order-first">
         <Navbar activeTab={activeTab} setActiveTab={setActiveTab} variant="sidebar" />

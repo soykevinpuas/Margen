@@ -57,8 +57,38 @@ function renderFormattedText(text: string): React.ReactNode {
   );
 }
 
+const CHAT_STORAGE_PREFIX = 'margen_agent_chat_v1_';
+const MAX_PERSISTED_MESSAGES = 40;
+
+function readPersistedChat(businessId: string): ChatTurnMessage[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(`${CHAT_STORAGE_PREFIX}${businessId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ChatTurnMessage[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePersistedChat(businessId: string, messages: ChatTurnMessage[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const trimmed = messages.slice(-MAX_PERSISTED_MESSAGES);
+    if (trimmed.length === 0) {
+      localStorage.removeItem(`${CHAT_STORAGE_PREFIX}${businessId}`);
+    } else {
+      localStorage.setItem(`${CHAT_STORAGE_PREFIX}${businessId}`, JSON.stringify(trimmed));
+    }
+  } catch {
+    // Ignora errores de cuota en localStorage
+  }
+}
+
 export const AgenteView: React.FC = () => {
   const {
+    currentBusinessId,
     settings,
     products,
     batches,
@@ -69,16 +99,34 @@ export const AgenteView: React.FC = () => {
     updateSettings,
   } = useApp();
 
+  const chatBizKey = currentBusinessId || 'default';
   const [apiKey, setApiKey] = useState<string>(() => getGeminiApiKey());
   const [keyDraft, setKeyDraft] = useState<string>(() => getGeminiApiKey());
   const [showKey, setShowKey] = useState<boolean>(false);
   const [model, setModel] = useState<GeminiModelId>(() => getGeminiModel());
   const [showSettingsPanel, setShowSettingsPanel] = useState<boolean>(false);
 
-  const [messages, setMessages] = useState<ChatTurnMessage[]>([]);
+  const [messages, setMessages] = useState<ChatTurnMessage[]>(() =>
+    readPersistedChat(chatBizKey)
+  );
   const [input, setInput] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const loadedBizRef = useRef<string>(chatBizKey);
+
+  // Al cambiar de negocio, carga su historial propio sin pisarlo con el anterior
+  useEffect(() => {
+    if (loadedBizRef.current !== chatBizKey) {
+      loadedBizRef.current = chatBizKey;
+      setMessages(readPersistedChat(chatBizKey));
+    }
+  }, [chatBizKey]);
+
+  // Persiste el chat en localStorage para sobrevivir cambios de pestaña y recargas
+  useEffect(() => {
+    if (loadedBizRef.current !== chatBizKey) return;
+    writePersistedChat(chatBizKey, messages);
+  }, [chatBizKey, messages]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
