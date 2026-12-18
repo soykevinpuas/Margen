@@ -147,13 +147,24 @@ export const AgenteView: React.FC = () => {
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err: unknown) {
       const raw = err instanceof Error ? err.message : String(err);
+      let detail = raw;
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed?.error?.message) detail = parsed.error.message;
+      } catch {
+        // raw no es JSON puro
+      }
+
       let friendly = 'No pude conectar con Gemini. Intenta de nuevo en unos segundos.';
       if (/API_KEY_INVALID|API key not valid|401|403/i.test(raw)) {
         friendly =
-          'Tu API key de Gemini parece inválida o sin permisos. Revísala en el botón de llave arriba.';
+          'Tu API key de Gemini parece inválida o sin permisos. Revísala en el botón de Ajustes arriba.';
       } else if (/429|RESOURCE_EXHAUSTED|quota|rate/i.test(raw)) {
         friendly =
-          'Se alcanzó el límite temporal del Free Tier de Gemini. Espera unos segundos o cambia a Gemini 2.5 Flash-Lite en el botón de ajustes.';
+          'Se alcanzó el límite temporal del Free Tier de Gemini. Espera unos segundos o cambia a Gemini 2.5 Flash-Lite en el botón de Ajustes.';
+      } else if (/404|NOT_FOUND|not found/i.test(raw)) {
+        friendly =
+          'El modelo seleccionado no está disponible para tu key. Prueba cambiar el modelo en el botón de Ajustes arriba.';
       }
 
       setMessages((prev) => [
@@ -161,7 +172,7 @@ export const AgenteView: React.FC = () => {
         {
           id: `e-${Date.now()}`,
           role: 'assistant',
-          text: friendly,
+          text: `${friendly}\n\nDetalle técnico: ${detail.slice(0, 220)}`,
           error: true,
           createdAt: new Date().toISOString(),
         },

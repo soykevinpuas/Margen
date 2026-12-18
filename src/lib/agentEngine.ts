@@ -654,7 +654,6 @@ const TOOL_DECLARATIONS: FunctionDeclaration[] = [
     name: 'get_inventory_health',
     description:
       'Consulta la salud actual del inventario: productos activos, unidades totales, capital invertido a costo real FIFO, productos agotados y productos con stock bajo.',
-    parameters: { type: Type.OBJECT, properties: {} },
   },
   {
     name: 'get_monthly_breakdown',
@@ -980,7 +979,7 @@ export async function runMargenAgent(params: {
       responseParts.push({
         functionResponse: {
           name: toolName,
-          id: call.id,
+          ...(call.id ? { id: call.id } : {}),
           response: toolResult,
         },
       });
