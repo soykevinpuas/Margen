@@ -32,7 +32,8 @@ export const HistorialVentasModal: React.FC<HistorialVentasModalProps> = ({
       const prodName = prod ? prod.nombre.toLowerCase() : '';
       const matchesSearch =
         s.id.toLowerCase().includes(search.toLowerCase()) ||
-        prodName.includes(search.toLowerCase());
+        prodName.includes(search.toLowerCase()) ||
+        (s.canalVenta?.toLowerCase().includes(search.toLowerCase()) ?? false);
 
       const matchesState =
         filterState === 'todas' ? true : s.estado === filterState;
@@ -163,7 +164,7 @@ export const HistorialVentasModal: React.FC<HistorialVentasModalProps> = ({
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-bold text-on-surface text-xs">
                             {sale.id}
                           </span>
@@ -176,6 +177,11 @@ export const HistorialVentasModal: React.FC<HistorialVentasModalProps> = ({
                           >
                             {sale.estado}
                           </span>
+                          {sale.canalVenta && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/25">
+                              {sale.canalVenta}
+                            </span>
+                          )}
                         </div>
                         <h4 className="font-bold text-on-surface text-xs mt-0.5 truncate">
                           {product ? product.nombre : 'Producto no encontrado'}

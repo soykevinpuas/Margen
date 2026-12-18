@@ -29,14 +29,27 @@ export const VenderView: React.FC<VenderViewProps> = ({
   onCloseVender,
   onEdit,
 }) => {
-  const { settings, products, batches, sales, addSale, cancelSale, deleteSale, updateSaleDate } =
-    useApp();
+  const {
+    settings,
+    updateSettings,
+    products,
+    batches,
+    sales,
+    addSale,
+    cancelSale,
+    deleteSale,
+    updateSaleDate,
+  } = useApp();
   const { displayCurrency, exchangeRate } = settings;
+  const salesChannels = settings.salesChannels ?? [];
 
   const [activeTab, setActiveTab] = useState<'registrar' | 'historial'>('registrar');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unitPrice, setUnitPrice] = useState<string>('');
+  const [selectedChannel, setSelectedChannel] = useState<string>('');
+  const [isAddingChannel, setIsAddingChannel] = useState<boolean>(false);
+  const [newChannelInput, setNewChannelInput] = useState<string>('');
   const [expenses, setExpenses] = useState<SaleExpenseItem[]>([]);
   const [notes, setNotes] = useState<string>('');
   const [selectedLotIds, setSelectedLotIds] = useState<string[] | null>(null);
@@ -74,6 +87,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
     unitPrice: number;
     marginPct: number;
     metodo: string;
+    canalVenta?: string;
     notas?: string;
     expenses: SaleExpenseItem[];
     remainingStock: number;
@@ -156,6 +170,21 @@ export const VenderView: React.FC<VenderViewProps> = ({
     setExpenses((prev) => prev.filter((e) => e.id !== id));
   };
 
+  // Crea un nuevo canal de venta desde el flujo de registro y lo selecciona
+  const handleQuickAddChannel = () => {
+    const trimmed = newChannelInput.trim();
+    if (!trimmed) return;
+    const existing = salesChannels.find((c) => c.toLowerCase() === trimmed.toLowerCase());
+    if (existing) {
+      setSelectedChannel(existing);
+    } else {
+      updateSettings({ salesChannels: [...salesChannels, trimmed] });
+      setSelectedChannel(trimmed);
+    }
+    setNewChannelInput('');
+    setIsAddingChannel(false);
+  };
+
   // Live Calculations
   const numericQty = Math.max(1, parseInt(String(quantity)) || 1);
   const numericPrice = parseFloat(unitPrice) || 0;
@@ -236,6 +265,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
       metodoAsignacion: allocations ? 'MANUAL' : 'FIFO',
       customAllocations: allocations,
       fecha: new Date().toISOString(),
+      canalVenta: selectedChannel || undefined,
       notas: notes,
     });
 
@@ -253,6 +283,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
         unitPrice: res.sale.precioVentaUnitarioMXN,
         marginPct: res.sale.margenPorcentaje,
         metodo: res.sale.metodoAsignacion,
+        canalVenta: res.sale.canalVenta,
         notas: res.sale.notas,
         expenses: expenses.filter((e) => e.montoMXN > 0),
         remainingStock: Math.max(0, remainingStock),
@@ -261,6 +292,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
       setSelectedProduct(null);
       setQuantity(1);
       setUnitPrice('');
+      setSelectedChannel('');
       setExpenses([]);
       setNotes('');
       setIsSuccessScreen(true);
@@ -273,6 +305,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
     setSelectedProduct(null);
     setQuantity(1);
     setUnitPrice('');
+    setSelectedChannel('');
     setExpenses([]);
     setNotes('');
   };
@@ -319,6 +352,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
           { label: 'Margen', value: `${info.marginPct.toFixed(1)}%` },
           { label: 'Stock restante', value: `${info.remainingStock} und.` },
           { label: 'Método', value: info.metodo === 'MANUAL' ? 'Lote seleccionado' : 'Lote más antiguo' },
+          ...(info.canalVenta ? [{ label: 'Canal de venta', value: info.canalVenta }] : []),
         ]}
         notas={info.notas}
         onSecondary={() => {
@@ -341,7 +375,8 @@ export const VenderView: React.FC<VenderViewProps> = ({
       const prodName = prod ? prod.nombre.toLowerCase() : '';
       const matchesSearch =
         s.id.toLowerCase().includes(salesSearch.toLowerCase()) ||
-        prodName.includes(salesSearch.toLowerCase());
+        prodName.includes(salesSearch.toLowerCase()) ||
+        (s.canalVenta?.toLowerCase().includes(salesSearch.toLowerCase()) ?? false);
 
       const matchesState =
         salesFilterState === 'todas' ? true : s.estado === salesFilterState;
@@ -568,6 +603,89 @@ export const VenderView: React.FC<VenderViewProps> = ({
                   </p>
                 )}
               </div>
+            </div>
+
+            {/* Canal de Venta */}
+            <div className="space-y-2 pt-1">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+                  Canal de Venta (Opcional)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingChannel((prev) => !prev)}
+                  className="text-[11px] font-bold text-primary hover:underline flex items-center gap-0.5"
+                >
+                  <span className="material-symbols-outlined text-[14px]">
+                    {isAddingChannel ? 'close' : 'add'}
+                  </span>
+                  {isAddingChannel ? 'Cancelar' : 'Nuevo canal'}
+                </button>
+              </div>
+
+              {isAddingChannel && (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    maxLength={40}
+                    placeholder="Ej. WhatsApp, Instagram, Mercado Libre..."
+                    value={newChannelInput}
+                    onChange={(e) => setNewChannelInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleQuickAddChannel();
+                      }
+                    }}
+                    className="flex-1 h-10 bg-surface-container border border-outline-variant text-on-surface rounded-xl px-3 text-xs font-medium focus:outline-none focus:border-primary"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleQuickAddChannel}
+                    className="px-3.5 h-10 bg-primary text-on-primary font-bold rounded-xl text-xs hover:opacity-95 active:scale-95 transition-all"
+                  >
+                    Agregar
+                  </button>
+                </div>
+              )}
+
+              {salesChannels.length === 0 ? (
+                !isAddingChannel && (
+                  <button
+                    type="button"
+                    onClick={() => setIsAddingChannel(true)}
+                    className="w-full py-2.5 px-3 border border-dashed border-outline-variant rounded-xl text-xs text-on-surface-variant hover:border-primary/60 hover:text-on-surface transition-colors flex items-center justify-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-[16px] text-primary">
+                      campaign
+                    </span>
+                    Agregar tu primer canal (WhatsApp, Instagram, Tienda...)
+                  </button>
+                )
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {salesChannels.map((canal) => {
+                    const isSelected = selectedChannel === canal;
+                    return (
+                      <button
+                        key={canal}
+                        type="button"
+                        onClick={() => setSelectedChannel(isSelected ? '' : canal)}
+                        className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 ${
+                          isSelected
+                            ? 'bg-primary text-on-primary border-primary shadow-sm'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary/50 hover:text-on-surface'
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[14px]">
+                          {isSelected ? 'check_circle' : 'campaign'}
+                        </span>
+                        {canal}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </section>
 
@@ -850,7 +968,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-mono text-[10px] text-on-surface-variant font-bold">
                               {sale.id}
                             </span>
@@ -863,6 +981,11 @@ export const VenderView: React.FC<VenderViewProps> = ({
                             >
                               {isCancelled ? 'Cancelada' : 'Confirmada'}
                             </span>
+                            {sale.canalVenta && (
+                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/25">
+                                {sale.canalVenta}
+                              </span>
+                            )}
                           </div>
                           <h4 className="font-bold text-on-surface text-xs mt-0.5 truncate">
                             {product ? product.nombre : 'Producto no encontrado'}

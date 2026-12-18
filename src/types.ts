@@ -32,6 +32,8 @@ export interface AppSettings {
   primaryColor?: string;
   backgroundColor?: string;
   chartType?: 'barras' | 'lineas' | 'puntos' | 'radial';
+  /** Canales de venta personalizados del negocio (ej. WhatsApp, Instagram, Tienda) */
+  salesChannels?: string[];
   /** Configuración de la vitrina virtual pública (embed en settings/config) */
   vitrina?: VitrinaConfig;
 }
@@ -140,6 +142,8 @@ export interface Sale {
   fecha: string; // ISO string
   metodoAsignacion: 'FIFO' | 'MANUAL';
   estado: 'confirmada' | 'cancelada';
+  /** Canal por donde se realizó la venta (opcional, definido por el usuario) */
+  canalVenta?: string;
   notas?: string;
   createdAt: string;
 }

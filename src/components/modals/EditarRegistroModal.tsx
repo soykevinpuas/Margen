@@ -52,6 +52,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
   onClose,
 }) => {
   const {
+    settings,
     products,
     sales,
     batches,
@@ -74,6 +75,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
   // Campos (strings para evitar problemas de inputs controlados type="number")
   const [cantidad, setCantidad] = useState('1');
   const [precio, setPrecio] = useState('0');
+  const [canalVenta, setCanalVenta] = useState('');
   const [cantidadComprada, setCantidadComprada] = useState('1');
   const [costoUnitario, setCostoUnitario] = useState('0');
   const [proveedor, setProveedor] = useState('');
@@ -94,6 +96,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
       const sale = current as Sale;
       setCantidad(String(sale.cantidad ?? 1));
       setPrecio(String(sale.precioVentaUnitarioMXN ?? 0));
+      setCanalVenta(sale.canalVenta || '');
       setFecha(getLocalDateKey(sale.fecha));
       setNotas(sale.notas || '');
     } else if (type === 'lote') {
@@ -156,6 +159,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
       updateSale(sale.id, {
         cantidad: qty,
         precioVentaUnitarioMXN: price,
+        canalVenta,
         fecha,
         notas,
       });
@@ -290,6 +294,24 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
                 Si hay stock disponible, la cantidad se reasigna automáticamente por FIFO y se
                 recalculan ingreso, ganancia y margen.
               </p>
+              <div>
+                <label className={labelClass}>Canal de Venta</label>
+                <select
+                  value={canalVenta}
+                  onChange={(e) => setCanalVenta(e.target.value)}
+                  className={inputClass}
+                >
+                  <option value="">Sin especificar</option>
+                  {(settings.salesChannels ?? []).map((canal) => (
+                    <option key={canal} value={canal}>
+                      {canal}
+                    </option>
+                  ))}
+                  {canalVenta && !(settings.salesChannels ?? []).includes(canalVenta) && (
+                    <option value={canalVenta}>{canalVenta}</option>
+                  )}
+                </select>
+              </div>
             </>
           )}
 

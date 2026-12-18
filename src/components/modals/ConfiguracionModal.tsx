@@ -101,6 +101,8 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
   const [isCreatingBusiness, setIsCreatingBusiness] = useState(false);
   const [businessError, setBusinessError] = useState<string | null>(null);
   const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const [newChannelName, setNewChannelName] = useState('');
+  const [channelError, setChannelError] = useState<string | null>(null);
   const agentApiRef = React.useRef<HTMLDivElement | null>(null);
 
   // Desplaza directo al panel de API cuando se abre desde el acceso rápido de Más Opciones
@@ -149,6 +151,33 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
     } finally {
       setSwitchingId(null);
     }
+  };
+
+  const salesChannels = settings?.salesChannels ?? [];
+
+  // Agrega un canal de venta personalizado al negocio activo
+  const handleAddChannel = (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    const trimmed = newChannelName.trim();
+    if (!trimmed) {
+      setChannelError('Escribe el nombre del canal (ej. WhatsApp, Instagram).');
+      return;
+    }
+    const exists = salesChannels.some((c) => c.toLowerCase() === trimmed.toLowerCase());
+    if (exists) {
+      setChannelError('Ese canal ya existe.');
+      return;
+    }
+    updateSettings({ salesChannels: [...salesChannels, trimmed] });
+    setNewChannelName('');
+    setChannelError(null);
+  };
+
+  // Elimina un canal de la lista (las ventas anteriores conservan su nombre histórico)
+  const handleRemoveChannel = (channelName: string) => {
+    updateSettings({
+      salesChannels: salesChannels.filter((c) => c !== channelName),
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -373,6 +402,75 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
 
           {/* Vitrina virtual (pública) */}
           <VitrinaPanel />
+
+          {/* Canales de Venta */}
+          <div className="p-3 bg-surface-container border border-outline/30 rounded-xl space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-on-surface-variant uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-[14px] text-primary">campaign</span>
+                Canales de Venta
+              </span>
+              <span className="text-[10px] text-on-surface-variant font-medium">
+                {salesChannels.length} {salesChannels.length === 1 ? 'canal' : 'canales'}
+              </span>
+            </div>
+
+            {salesChannels.length === 0 ? (
+              <p className="text-[11px] text-on-surface-variant">
+                Agrega por dónde vendes (ej. WhatsApp, Instagram, Mercado Libre, Local) para seleccionarlo rápido al registrar una venta.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {salesChannels.map((canal) => (
+                  <span
+                    key={canal}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 border border-primary/30 text-on-surface text-[11px] font-bold"
+                  >
+                    {canal}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveChannel(canal)}
+                      title={`Eliminar ${canal}`}
+                      className="text-on-surface-variant hover:text-error transition-colors flex items-center"
+                    >
+                      <span className="material-symbols-outlined text-[14px]">close</span>
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            <div className="flex gap-2 pt-0.5">
+              <input
+                type="text"
+                value={newChannelName}
+                maxLength={40}
+                placeholder="Nuevo canal (ej. WhatsApp, Tienda...)"
+                onChange={(e) => {
+                  setNewChannelName(e.target.value);
+                  if (channelError) setChannelError(null);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddChannel(e);
+                }}
+                className="flex-1 min-w-0 h-9 bg-surface-container-highest border border-outline-variant text-on-surface rounded-lg px-3 font-bold text-[11px] placeholder:font-medium placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary"
+              />
+              <button
+                type="button"
+                onClick={() => handleAddChannel()}
+                className="shrink-0 px-3 h-9 bg-primary text-on-primary font-bold rounded-lg shadow-sm hover:opacity-95 active:scale-95 transition-all text-[11px] flex items-center gap-1"
+              >
+                <span className="material-symbols-outlined text-[14px]">add</span>
+                Agregar
+              </button>
+            </div>
+            {channelError && (
+              <p className="text-[10px] text-error font-bold flex items-center gap-1">
+                <span className="material-symbols-outlined text-[13px]">error</span>
+                {channelError}
+              </p>
+            )}
+          </div>
 
           {/* API de lectura para agente IA */}
           <div ref={agentApiRef}>
