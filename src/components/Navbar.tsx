@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type TabType = 'inicio' | 'inventario' | 'mas';
+export type TabType = 'inicio' | 'inventario' | 'agente' | 'mas';
 
 interface NavbarProps {
   activeTab: TabType;
@@ -11,6 +11,7 @@ interface NavbarProps {
 const tabs: { id: TabType; label: string; icon: string }[] = [
   { id: 'inicio', label: 'Inicio', icon: 'dashboard' },
   { id: 'inventario', label: 'Inventario', icon: 'inventory_2' },
+  { id: 'agente', label: 'Agente', icon: 'auto_awesome' },
   { id: 'mas', label: 'Más', icon: 'more_horiz' },
 ];
 

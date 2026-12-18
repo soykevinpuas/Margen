@@ -10,7 +10,7 @@
     "api:serve": "npm --prefix functions run serve",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/calculations.test.ts"
+    "test": "tsx --test src/utils/calculations.test.ts src/lib/agentEngine.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

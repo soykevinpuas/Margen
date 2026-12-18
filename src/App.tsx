@@ -5,6 +5,7 @@ import { InicioView } from './components/views/InicioView';
 import { InventarioView } from './components/views/InventarioView';
 import { VenderView } from './components/views/VenderView';
 import { GraficasView } from './components/views/GraficasView';
+import { AgenteView } from './components/views/AgenteView';
 import { MasView } from './components/views/MasView';
 import { LandingPage } from './components/views/LandingPage';
 import { VitrinaView } from './components/views/VitrinaView';
@@ -94,6 +95,7 @@ export const AppContent: React.FC = () => {
   const tabTitles: Record<TabType, string> = {
     inicio: 'Inicio',
     inventario: 'Inventario',
+    agente: 'Agente IA',
     mas: 'Más Opciones',
   };
 
@@ -279,6 +281,8 @@ export const AppContent: React.FC = () => {
               <GraficasView />
             </div>
           )}
+
+          {overlayView === null && activeTab === 'agente' && <AgenteView />}
 
           {overlayView === null && activeTab === 'mas' && (
             <MasView
