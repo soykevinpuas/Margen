@@ -22,7 +22,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       return;
     }
     let rafId = 0;
-    const duration = 920;
+    const duration = 1350;
     const start = performance.now();
 
     const tick = (now: number) => {
