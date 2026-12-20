@@ -314,7 +314,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                             backgroundColor: colors.ingreso,
                             opacity: isSelected ? 1 : 0.9,
                           }}
-                          className="w-2.5 rounded-t-sm transition-all group-hover:brightness-110"
+                          className="w-2.5 rounded-t-sm transition-[height,opacity,filter] duration-300 ease-out group-hover:brightness-110"
                         />
                       )}
                       {showGas && (
@@ -324,7 +324,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                             backgroundColor: colors.gasto,
                             opacity: isSelected ? 1 : 0.9,
                           }}
-                          className="w-2.5 rounded-t-sm transition-all group-hover:brightness-110"
+                          className="w-2.5 rounded-t-sm transition-[height,opacity,filter] duration-300 ease-out group-hover:brightness-110"
                         />
                       )}
                       {showGan && (
@@ -334,7 +334,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                             backgroundColor: colors.ganancia,
                             opacity: isSelected ? 1 : 0.95,
                           }}
-                          className="w-2.5 rounded-t-sm transition-all group-hover:brightness-110 shadow-sm"
+                          className="w-2.5 rounded-t-sm transition-[height,opacity,filter] duration-300 ease-out group-hover:brightness-110 shadow-sm"
                         />
                       )}
                     </div>
@@ -575,7 +575,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                               : 0
                           }px`,
                         }}
-                        className="w-6 rounded-t-md overflow-hidden flex flex-col-reverse bg-surface-container-high/40 transition-all group-hover:brightness-110"
+                        className="w-6 rounded-t-md overflow-hidden flex flex-col-reverse bg-surface-container-high/40 transition-[height,filter] duration-300 ease-out group-hover:brightness-110"
                       >
                         {showGas && gastoShare > 0 && (
                           <div

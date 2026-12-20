@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AnimatePresence } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Header } from './components/Header';
 import { Navbar, TabType } from './components/Navbar';
 import { SplashScreen } from './components/SplashScreen';
@@ -188,8 +188,17 @@ export const AppContent: React.FC = () => {
           onOpenAuth={() => setIsAuthOpen(true)}
         />
 
-        {/* Main View Area */}
+        {/* Main View Area con transición sutil al cambiar de vista */}
         <main className="flex-1 pb-6 lg:pb-10 w-full lg:max-w-5xl lg:mx-auto">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={overlayView ?? activeTab}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full"
+            >
           {overlayView === null && activeTab === 'inicio' && (
             <InicioView
               onNavigateTab={(tab) => setActiveTab(tab)}
@@ -286,6 +295,8 @@ export const AppContent: React.FC = () => {
               onEdit={editRecord}
             />
           )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         {/* Bottom Navigation (móvil/tablet) */}
