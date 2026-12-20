@@ -376,15 +376,15 @@ export const InicioView: React.FC<InicioViewProps> = ({
                 exchangeRate={exchangeRate}
                 metricColors={settings.metricColors}
                 chartConfig={settings.chartConfig}
-                height={180}
-                showLegend={false}
+                height={195}
+                showLegend={true}
                 selectedIndex={chartSelectedIndex}
                 onSelectPoint={(idx) => setChartSelectedIndex(idx)}
               />
             </div>
 
             <div className="px-3.5 pb-2.5 text-[9px] text-on-surface-variant/70">
-              Toca una barra para ver sus números · toca fuera para regresar
+              Toca cualquier barra para abrir su desglose · toca fuera para regresar
             </div>
           </section>
         )}

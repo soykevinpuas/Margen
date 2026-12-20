@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { formatMoney, formatMoneyCompact } from '../utils/calculations';
 import { ChartConfig, ChartType, Currency, MetricColors } from '../types';
 import {
@@ -70,6 +71,13 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
   const compact = (v: number) => formatMoneyCompact(v, displayCurrency, exchangeRate);
   const full = (v: number) => formatMoney(v, displayCurrency, exchangeRate);
 
+  const selectedPt =
+    selectedIndex !== null && data[selectedIndex] ? data[selectedIndex] : null;
+  const selectedMarginPct =
+    selectedPt && selectedPt.ingresos > 0
+      ? (selectedPt.gananciaReal / selectedPt.ingresos) * 100
+      : 0;
+
   if (data.length === 0) {
     return (
       <div
@@ -89,19 +97,140 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
 
   return (
     <div className="w-full flex flex-col gap-2.5">
+      {/* DESGLOSE FLOTANTE AL SELECCIONAR UNA BARRA / PUNTO */}
+      <AnimatePresence>
+        {selectedPt && (
+          <motion.div
+            key={`float-${selectedIndex}`}
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="w-full rounded-xl bg-surface/95 backdrop-blur-md border border-primary/40 shadow-lg p-2.5 space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] font-headline font-extrabold text-on-surface truncate">
+                  {selectedPt.label}
+                </span>
+                {selectedPt.ingresos > 0 && (
+                  <span
+                    className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full shrink-0"
+                    style={{
+                      backgroundColor:
+                        selectedPt.gananciaReal >= 0
+                          ? `${colors.ganancia}22`
+                          : `${colors.gasto}22`,
+                      color:
+                        selectedPt.gananciaReal >= 0 ? colors.ganancia : colors.gasto,
+                    }}
+                  >
+                    Margen {selectedMarginPct.toFixed(1)}%
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => onSelectPoint?.(null)}
+                className="w-5 h-5 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+                title="Cerrar desglose"
+              >
+                <span className="material-symbols-outlined text-[13px]">close</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-3 gap-1.5 text-left">
+              <div
+                className="rounded-lg px-2 py-1.5 border"
+                style={{
+                  backgroundColor: `${colors.ingreso}14`,
+                  borderColor: `${colors.ingreso}35`,
+                }}
+              >
+                <span
+                  className="block text-[8.5px] font-bold uppercase tracking-wider"
+                  style={{ color: colors.ingreso }}
+                >
+                  Ingreso
+                </span>
+                <span className="block text-[11px] font-headline font-extrabold text-on-surface tabular-nums truncate">
+                  {full(selectedPt.ingresos)}
+                </span>
+              </div>
+
+              <div
+                className="rounded-lg px-2 py-1.5 border"
+                style={{
+                  backgroundColor: `${colors.gasto}14`,
+                  borderColor: `${colors.gasto}35`,
+                }}
+              >
+                <span
+                  className="block text-[8.5px] font-bold uppercase tracking-wider"
+                  style={{ color: colors.gasto }}
+                >
+                  Gasto
+                </span>
+                <span
+                  className="block text-[11px] font-headline font-extrabold tabular-nums truncate"
+                  style={{ color: colors.gasto }}
+                >
+                  {full(selectedPt.gastos)}
+                </span>
+              </div>
+
+              <div
+                className="rounded-lg px-2 py-1.5 border"
+                style={{
+                  backgroundColor: `${colors.ganancia}14`,
+                  borderColor: `${colors.ganancia}35`,
+                }}
+              >
+                <span
+                  className="block text-[8.5px] font-bold uppercase tracking-wider"
+                  style={{ color: colors.ganancia }}
+                >
+                  Ganancia
+                </span>
+                <span
+                  className="block text-[11px] font-headline font-extrabold tabular-nums truncate"
+                  style={{
+                    color: selectedPt.gananciaReal >= 0 ? colors.ganancia : colors.gasto,
+                  }}
+                >
+                  {selectedPt.gananciaReal >= 0 ? '+' : ''}
+                  {full(selectedPt.gananciaReal)}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ÁREA DE GRÁFICA */}
       <div
-        className="w-full relative flex items-end justify-between gap-1 pt-3 pb-2 px-1 bg-surface-container-lowest/30 rounded-xl border border-outline-variant/30 overflow-hidden"
+        className="w-full relative flex items-stretch gap-1 pt-2.5 pb-2 pl-1 pr-1.5 bg-surface-container-lowest/30 rounded-xl border border-outline-variant/30 overflow-hidden"
         style={{ height: `${height}px` }}
       >
-        {/* Líneas guía horizontales */}
-        {cfg.showGrid && mode !== 'flujo' && (
-          <div className="absolute inset-x-2 inset-y-4 flex flex-col justify-between pointer-events-none opacity-20">
-            <div className="border-b border-outline w-full h-px" />
-            <div className="border-b border-outline w-full h-px" />
-            <div className="border-b border-outline w-full h-px" />
+        {/* Escala de referencia en el eje Y (máximo, mitad y $0) */}
+        {mode !== 'flujo' && (
+          <div className="flex flex-col justify-between items-end pr-1.5 pb-4 pt-1 text-[8px] font-mono text-on-surface-variant/65 shrink-0 select-none pointer-events-none z-10">
+            <span>{compact(mode === 'apiladas' ? maxStackedVal : maxVal)}</span>
+            <span>{compact((mode === 'apiladas' ? maxStackedVal : maxVal) / 2)}</span>
+            <span>$0</span>
           </div>
         )}
+
+        {/* Contenedor interior de la gráfica */}
+        <div className="relative flex-1 min-w-0 h-full overflow-hidden">
+          {/* Líneas guía horizontales */}
+          {cfg.showGrid && mode !== 'flujo' && (
+            <div className="absolute inset-x-1 top-1.5 bottom-5 flex flex-col justify-between pointer-events-none opacity-20">
+              <div className="border-b border-outline w-full h-px" />
+              <div className="border-b border-outline w-full h-px" />
+              <div className="border-b border-outline w-full h-px" />
+            </div>
+          )}
 
         {/* 1. BARRAS AGRUPADAS */}
         {mode === 'barras' && (
@@ -110,21 +239,23 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             role="region"
             aria-label="Barras agrupadas: desliza para recorrer los periodos"
           >
-            <div className="h-full w-full flex items-end gap-1 px-1">
+            <div className="h-full w-full flex items-stretch gap-1 px-0.5">
               {data.map((pt, idx) => {
                 const isToday = pt.label.startsWith('Hoy');
                 const hasActivity = pt.ingresos > 0 || pt.gastos > 0 || pt.gananciaReal !== 0;
                 const hIngreso =
                   pt.ingresos > 0
-                    ? Math.max(5, Math.round((pt.ingresos / maxVal) * 100))
+                    ? Math.min(100, Math.max(5, Math.round((pt.ingresos / maxVal) * 100)))
                     : isToday && !hasActivity
                     ? 2
                     : 0;
                 const hGasto =
-                  pt.gastos > 0 ? Math.max(5, Math.round((pt.gastos / maxVal) * 100)) : 0;
+                  pt.gastos > 0
+                    ? Math.min(100, Math.max(5, Math.round((pt.gastos / maxVal) * 100)))
+                    : 0;
                 const hGanancia =
                   pt.gananciaReal > 0
-                    ? Math.max(5, Math.round((pt.gananciaReal / maxVal) * 100))
+                    ? Math.min(100, Math.max(5, Math.round((pt.gananciaReal / maxVal) * 100)))
                     : isToday && !hasActivity
                     ? 2
                     : 0;
@@ -139,7 +270,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   <div
                     key={idx}
                     onClick={() => onSelectPoint?.(isSelected ? null : idx)}
-                    className={`flex-1 min-w-[44px] shrink-0 flex flex-col items-center justify-end h-full group cursor-pointer transition-all rounded-lg p-0.5 ${
+                    className={`flex-1 min-w-[42px] shrink-0 flex flex-col items-center justify-end h-full min-h-0 group cursor-pointer transition-all rounded-lg px-0.5 py-0.5 ${
                       isSelected
                         ? 'bg-primary/20 ring-1 ring-primary shadow-sm'
                         : isToday
@@ -148,25 +279,27 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     }`}
                     title={`${pt.label}: Ingreso ${full(pt.ingresos)} | Gasto ${full(pt.gastos)} | Ganancia ${full(pt.gananciaReal)}`}
                   >
-                    {cfg.showValues && hasActivity && (
-                      <span
-                        className="text-[8px] font-bold mb-0.5 leading-none tabular-nums"
-                        style={{
-                          color:
-                            showGan && pt.gananciaReal < 0
-                              ? colors.gasto
-                              : showGan
-                              ? colors.ganancia
-                              : showIng
-                              ? colors.ingreso
-                              : colors.gasto,
-                        }}
-                      >
-                        {compact(topValue)}
-                      </span>
-                    )}
+                    <div className="h-3 flex items-end justify-center shrink-0">
+                      {cfg.showValues && hasActivity && (
+                        <span
+                          className="text-[8px] font-bold leading-none tabular-nums"
+                          style={{
+                            color:
+                              showGan && pt.gananciaReal < 0
+                                ? colors.gasto
+                                : showGan
+                                ? colors.ganancia
+                                : showIng
+                                ? colors.ingreso
+                                : colors.gasto,
+                          }}
+                        >
+                          {compact(topValue)}
+                        </span>
+                      )}
+                    </div>
 
-                    <div className="w-full flex items-end justify-center gap-0.5 flex-1 max-h-[76%]">
+                    <div className="w-full flex-1 min-h-0 flex items-end justify-center gap-0.5 pt-1">
                       {showIng && (
                         <div
                           style={{
@@ -200,7 +333,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     </div>
 
                     <span
-                      className={`text-[9px] font-bold mt-1 text-center whitespace-nowrap leading-none transition-colors ${
+                      className={`text-[9px] font-bold mt-1 text-center whitespace-nowrap leading-none shrink-0 transition-colors ${
                         isSelected
                           ? 'text-primary font-extrabold'
                           : isToday
@@ -410,18 +543,20 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     }`}
                     title={`${pt.label}: Ingreso ${full(pt.ingresos)} | Gastos ${full(pt.gastos)} | Ganancia ${full(pt.gananciaReal)} (${marginPct}%)`}
                   >
-                    {cfg.showValues && totalBar > 0 && (
-                      <span
-                        className="text-[8px] font-extrabold mb-0.5 leading-none"
-                        style={{ color: marginPct >= 0 ? colors.ganancia : colors.gasto }}
-                      >
-                        {marginPct}%
-                      </span>
-                    )}
+                    <div className="h-3 flex items-end justify-center shrink-0">
+                      {cfg.showValues && totalBar > 0 && (
+                        <span
+                          className="text-[8px] font-extrabold leading-none"
+                          style={{ color: marginPct >= 0 ? colors.ganancia : colors.gasto }}
+                        >
+                          {marginPct}%
+                        </span>
+                      )}
+                    </div>
 
-                    <div className="w-full flex items-end justify-center flex-1 max-h-[76%]">
+                    <div className="w-full flex-1 min-h-0 flex items-end justify-center pt-1">
                       <div
-                        style={{ height: `${totalHeightPct}%` }}
+                        style={{ height: `${Math.min(100, totalHeightPct)}%` }}
                         className="w-6 rounded-t-md overflow-hidden flex flex-col-reverse bg-surface-container-high/40 transition-all group-hover:brightness-110"
                       >
                         {showGas && gastoShare > 0 && (
@@ -552,6 +687,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* LEYENDA */}
