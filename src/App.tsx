@@ -59,10 +59,10 @@ export const AppContent: React.FC = () => {
     setDemoPending(false);
   }, [demoPending, guestMode, currentBusinessId, businessLoading, resetToSeedData]);
 
-  // Mantiene el splash inicial 1850ms para que la secuencia cinética y el telón cierren limpio
+  // Mantiene el splash inicial 1150ms para que el logo y el pulso cierren limpio sin frenar la app
   const [minSplashDone, setMinSplashDone] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setMinSplashDone(true), 1850);
+    const timer = setTimeout(() => setMinSplashDone(true), 1150);
     return () => clearTimeout(timer);
   }, []);
 
