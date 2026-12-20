@@ -83,8 +83,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </svg>
 
         {/* Wordmark MARGEN + texto de sincronización con pulso luminoso abajo */}
-        <div className="flex flex-col items-center gap-3">
-          <div className="overflow-hidden flex items-center gap-[0.18em] sm:gap-[0.22em] pl-[0.18em]">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <div className="overflow-hidden flex items-center justify-center gap-[0.18em] sm:gap-[0.22em]">
             {WORDMARK.map((char, idx) => (
               <motion.span
                 key={idx}
@@ -140,7 +140,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                     },
                   }
             }
-            className="text-[11px] font-medium tracking-[0.18em] uppercase text-white/80"
+            className="text-[11px] font-medium tracking-[0.18em] indent-[0.18em] text-center uppercase text-white/80"
           >
             {message}
           </motion.p>
