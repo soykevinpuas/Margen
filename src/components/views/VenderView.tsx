@@ -52,8 +52,18 @@ export const VenderView: React.FC<VenderViewProps> = ({
   const [newChannelInput, setNewChannelInput] = useState<string>('');
   const [ubicacion, setUbicacion] = useState<string>('');
   const [isDetectingLocation, setIsDetectingLocation] = useState<boolean>(false);
+  const [locationAccuracyM, setLocationAccuracyM] = useState<number | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [expenses, setExpenses] = useState<SaleExpenseItem[]>([]);
+
+  // Últimas ubicaciones usadas en ventas para selección en 1 toque
+  const recentLocations = Array.from(
+    new Set(
+      sales
+        .map((s) => s.ubicacion?.trim())
+        .filter((u): u is string => Boolean(u))
+    )
+  ).slice(0, 6);
   const [notes, setNotes] = useState<string>('');
   const [selectedLotIds, setSelectedLotIds] = useState<string[] | null>(null);
   const [allocationModalOpen, setAllocationModalOpen] = useState(false);
@@ -189,7 +199,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
     setIsAddingChannel(false);
   };
 
-  // Detecta la ubicación actual por GPS y la convierte a colonia/ciudad legible (gratis vía Nominatim)
+  // Detecta la ubicación actual con GPS de alta precisión y dirección exacta (zoom=18)
   const handleDetectLocation = () => {
     if (isDetectingLocation) return;
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
@@ -198,26 +208,33 @@ export const VenderView: React.FC<VenderViewProps> = ({
     }
     setIsDetectingLocation(true);
     setLocationError(null);
+    setLocationAccuracyM(null);
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const { latitude, longitude } = pos.coords;
+        const { latitude, longitude, accuracy } = pos.coords;
+        if (Number.isFinite(accuracy)) {
+          setLocationAccuracyM(Math.round(accuracy));
+        }
         try {
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16&accept-language=es`
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1&accept-language=es`
           );
           if (res.ok) {
             const data = await res.json();
             const addr = data?.address || {};
-            const colonia = addr.neighbourhood || addr.suburb || addr.quarter || addr.road;
+            const calle = [addr.road, addr.house_number].filter(Boolean).join(' ');
+            const colonia = addr.neighbourhood || addr.suburb || addr.quarter || addr.residential;
             const ciudad = addr.city || addr.town || addr.municipality || addr.village || addr.state;
-            const formatted = [colonia, ciudad].filter(Boolean).join(', ');
-            setUbicacion(formatted || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+            const parts = [calle, colonia, ciudad].filter(Boolean);
+            // Evita duplicar si calle y colonia coinciden
+            const uniqueParts = Array.from(new Set(parts));
+            setUbicacion(uniqueParts.join(', ') || `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
           } else {
-            setUbicacion(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+            setUbicacion(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
           }
         } catch {
-          setUbicacion(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+          setUbicacion(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
         } finally {
           setIsDetectingLocation(false);
         }
@@ -226,11 +243,13 @@ export const VenderView: React.FC<VenderViewProps> = ({
         setIsDetectingLocation(false);
         if (err.code === 1) {
           setLocationError('Permiso de ubicación denegado. Puedes escribirla manualmente.');
+        } else if (err.code === 3) {
+          setLocationError('El GPS tardó demasiado. Intenta de nuevo o escríbela a mano.');
         } else {
-          setLocationError('No se pudo detectar el GPS. Puedes escribir la ubicación manualmente.');
+          setLocationError('No se pudo obtener señal GPS. Puedes escribirla manualmente.');
         }
       },
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   };
 
@@ -345,6 +364,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
       setUnitPrice('');
       setSelectedChannel('');
       setUbicacion('');
+      setLocationAccuracyM(null);
       setLocationError(null);
       setExpenses([]);
       setNotes('');
@@ -745,11 +765,22 @@ export const VenderView: React.FC<VenderViewProps> = ({
               )}
             </div>
 
-            {/* Ubicación de la venta (GPS automático 1-toque o manual) */}
+            {/* Ubicación de la venta (GPS alta precisión o recientes 1-toque) */}
             <div className="space-y-1.5 pt-1">
-              <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider">
-                Ubicación (Opcional)
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+                  Ubicación (Opcional)
+                </label>
+                {locationAccuracyM !== null && (
+                  <span
+                    className={`text-[10px] font-bold ${
+                      locationAccuracyM <= 60 ? 'text-tertiary' : 'text-amber-400'
+                    }`}
+                  >
+                    Precisión GPS ±{locationAccuracyM}m
+                  </span>
+                )}
+              </div>
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">
@@ -757,11 +788,12 @@ export const VenderView: React.FC<VenderViewProps> = ({
                   </span>
                   <input
                     type="text"
-                    maxLength={80}
-                    placeholder="Ej. Centro, Envío domicilio, Guadalajara..."
+                    maxLength={100}
+                    placeholder="Ej. Local, Centro, Envío a domicilio..."
                     value={ubicacion}
                     onChange={(e) => {
                       setUbicacion(e.target.value);
+                      setLocationAccuracyM(null);
                       if (locationError) setLocationError(null);
                     }}
                     className="w-full h-10 bg-surface-container border border-outline-variant text-on-surface rounded-xl pl-8 pr-3 text-xs focus:outline-none focus:border-primary"
@@ -771,7 +803,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
                   type="button"
                   onClick={handleDetectLocation}
                   disabled={isDetectingLocation}
-                  title="Detectar mi ubicación actual por GPS"
+                  title="Detectar ubicación exacta por GPS"
                   className="shrink-0 px-3 h-10 bg-primary/15 border border-primary/35 text-primary hover:bg-primary/25 font-bold rounded-xl text-xs flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
                 >
                   {isDetectingLocation ? (
@@ -782,6 +814,32 @@ export const VenderView: React.FC<VenderViewProps> = ({
                   <span>{isDetectingLocation ? 'GPS...' : 'Detectar'}</span>
                 </button>
               </div>
+
+              {recentLocations.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-0.5">
+                  {recentLocations.map((loc) => {
+                    const active = ubicacion === loc;
+                    return (
+                      <button
+                        key={loc}
+                        type="button"
+                        onClick={() => {
+                          setUbicacion(active ? '' : loc);
+                          setLocationAccuracyM(null);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-all max-w-[180px] truncate ${
+                          active
+                            ? 'bg-primary text-on-primary border-primary'
+                            : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-primary/50 hover:text-on-surface'
+                        }`}
+                      >
+                        {loc}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               {locationError && (
                 <p className="text-[10px] text-amber-400 font-medium">{locationError}</p>
               )}
