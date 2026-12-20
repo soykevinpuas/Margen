@@ -275,7 +275,7 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
 
         {/* Contenido por pestaña */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
-          <div className="p-4 space-y-4 text-xs overflow-y-auto flex-1">
+          <div className="p-4 space-y-4 text-xs overflow-y-auto overflow-x-hidden flex-1">
             {/* ==================== TAB 1: NEGOCIO ==================== */}
             {activeTab === 'negocio' && (
               <>

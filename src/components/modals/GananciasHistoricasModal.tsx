@@ -148,7 +148,7 @@ export const GananciasHistoricasModal: React.FC<GananciasHistoricasModalProps> =
         </div>
 
         {/* Monthly List */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
+        <div className="p-4 overflow-y-auto overflow-x-hidden flex-1 space-y-2 text-xs">
           {sortedMonths.length === 0 ? (
             <div className="text-center py-12 text-on-surface-variant">
               <span className="material-symbols-outlined text-3xl mb-1 text-outline">analytics</span>

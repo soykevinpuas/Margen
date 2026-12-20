@@ -181,7 +181,7 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
             />
           </div>
 
-          <div className="flex gap-1 overflow-x-auto text-[10px] pb-1">
+          <div className="flex flex-wrap gap-1 text-[10px] pb-1">
             <button
               onClick={() => setFilterType('todos')}
               className={`px-2.5 py-1 rounded-md font-bold whitespace-nowrap transition-colors ${
@@ -237,7 +237,7 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
         </div>
 
         {/* List of expenses */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
+        <div className="p-4 overflow-y-auto overflow-x-hidden flex-1 space-y-2 text-xs">
           {allItems.length === 0 ? (
             <div className="text-center py-12 text-on-surface-variant">
               <span className="material-symbols-outlined text-3xl mb-1 text-outline">search_off</span>

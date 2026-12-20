@@ -75,7 +75,7 @@ export const GastosOperativosModal: React.FC<GastosOperativosModalProps> = ({
         </div>
 
         {/* List */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-2 text-xs">
+        <div className="p-4 overflow-y-auto overflow-x-hidden flex-1 space-y-2 text-xs">
           {filtered.length === 0 ? (
             <p className="text-center py-8 text-on-surface-variant">
               No se encontraron gastos registrados.

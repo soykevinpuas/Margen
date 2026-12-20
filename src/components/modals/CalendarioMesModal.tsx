@@ -331,7 +331,7 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
         </div>
 
         {/* Calendar Grid Container */}
-        <div className="p-3 overflow-y-auto flex-1">
+        <div className="p-3 overflow-y-auto overflow-x-hidden flex-1">
           {/* Day Names Header */}
           <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-on-surface-variant mb-1">
             <span>Dom</span>

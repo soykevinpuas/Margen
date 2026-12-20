@@ -301,7 +301,7 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
 
           <form
             onSubmit={handleSubmit}
-            className="p-4 space-y-4 overflow-y-auto flex-1 text-xs"
+            className="p-4 space-y-4 overflow-y-auto overflow-x-hidden flex-1 text-xs"
           >
             {/* Select Product */}
           <div className="space-y-1.5">
@@ -432,7 +432,7 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-2 overflow-y-auto flex-1 space-y-1">
+                  <div className="p-2 overflow-y-auto overflow-x-hidden flex-1 space-y-1">
                     {filteredProducts.length === 0 ? (
                       <p className="text-center py-8 text-xs text-on-surface-variant">
                         No se encontraron productos para "{productSearch}".

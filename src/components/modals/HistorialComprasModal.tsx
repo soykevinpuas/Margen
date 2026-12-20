@@ -115,7 +115,7 @@ export const HistorialComprasModal: React.FC<HistorialComprasModalProps> = ({
         </div>
 
         {/* List */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-3 text-xs">
+        <div className="p-4 overflow-y-auto overflow-x-hidden flex-1 space-y-3 text-xs">
           {filteredBatches.length === 0 ? (
             <p className="text-center py-8 text-on-surface-variant">
               No se encontraron lotes de compra.

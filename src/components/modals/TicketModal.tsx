@@ -137,7 +137,7 @@ export const TicketModal: React.FC<TicketModalProps> = ({
         </div>
 
         {/* Ticket / Receipt */}
-        <div className="p-4 overflow-y-auto flex-1">
+        <div className="p-4 overflow-y-auto overflow-x-hidden flex-1">
           <div className="bg-surface-container-lowest border-2 border-dashed border-outline-variant rounded-xl p-4 font-mono text-on-surface shadow-inner">
             {/* Encabezado del ticket */}
             <div className="text-center">

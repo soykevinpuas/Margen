@@ -471,7 +471,7 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
           </button>
         </div>
 
-        <div className="p-4 space-y-4 text-xs overflow-y-auto flex-1">
+        <div className="p-4 space-y-4 text-xs overflow-y-auto overflow-x-hidden flex-1">
           {/* Period Selector */}
           <div className="p-3 bg-surface-container border border-outline-variant/60 rounded-xl space-y-2">
             <label className="block font-bold text-on-surface uppercase tracking-wider text-[10px] flex items-center gap-1.5">

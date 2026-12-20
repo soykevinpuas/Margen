@@ -132,7 +132,7 @@ export const DetalleProductoModal: React.FC<DetalleProductoModalProps> = ({
         </div>
 
         {/* Modal Content */}
-        <div className="p-4 overflow-y-auto flex-1 space-y-5 text-xs">
+        <div className="p-4 overflow-y-auto overflow-x-hidden flex-1 space-y-5 text-xs">
           {deleteMessage && (
             <div className="p-3 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold">
               {deleteMessage}

@@ -101,7 +101,7 @@ export const NuevoGastoModal: React.FC<NuevoGastoModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-      <div className="bg-surface-container-high border border-outline-variant w-full max-w-md rounded-t-2xl sm:rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-surface-container-high border border-outline-variant w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         {/* Modal Header */}
         <div className="px-4 py-3.5 border-b border-outline-variant flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -126,7 +126,7 @@ export const NuevoGastoModal: React.FC<NuevoGastoModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto overflow-x-hidden flex-1">
           <div>
             <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] mb-1">
               Concepto del Gasto

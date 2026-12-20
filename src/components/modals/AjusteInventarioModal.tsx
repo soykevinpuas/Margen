@@ -101,7 +101,7 @@ export const AjusteInventarioModal: React.FC<AjusteInventarioModalProps> = ({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto overflow-x-hidden flex-1">
           {message && (
             <div className="p-3 rounded-lg bg-primary/20 text-primary border border-primary/30 font-bold">
               {message}

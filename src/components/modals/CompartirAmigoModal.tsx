@@ -48,7 +48,7 @@ export const CompartirAmigoModal: React.FC<CompartirAmigoModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
-      <div className="bg-surface-container-high border border-outline-variant w-full max-w-sm rounded-t-2xl sm:rounded-2xl flex flex-col shadow-2xl overflow-hidden">
+      <div className="bg-surface-container-high border border-outline-variant w-full max-w-sm max-h-[90vh] rounded-t-2xl sm:rounded-2xl flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-4 py-3.5 border-b border-outline-variant flex items-center justify-between bg-surface-container">
           <div className="flex items-center gap-2.5">

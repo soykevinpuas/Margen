@@ -141,7 +141,7 @@ export const NuevoProductoModal: React.FC<NuevoProductoModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto flex-1">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4 text-xs overflow-y-auto overflow-x-hidden flex-1">
           <div>
             <label className="block font-bold text-on-surface-variant uppercase tracking-wider text-[10px] mb-1">
               Nombre del Producto *

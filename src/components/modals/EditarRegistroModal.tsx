@@ -254,7 +254,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
             e.preventDefault();
             handleSave();
           }}
-          className="p-4 space-y-3.5 text-xs overflow-y-auto flex-1"
+          className="p-4 space-y-3.5 text-xs overflow-y-auto overflow-x-hidden flex-1"
         >
           <p className="text-[10px] text-on-surface-variant">{meta.subtitle}</p>
 

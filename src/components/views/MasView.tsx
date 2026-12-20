@@ -45,15 +45,10 @@ export const MasView: React.FC<MasViewProps> = ({
   const [isCompartirOpen, setIsCompartirOpen] = useState(false);
 
   return (
-    <div className="flex flex-col w-full p-4 gap-6 pb-24">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-headline font-bold text-on-surface">
-          Más Opciones
-        </h2>
-        <p className="text-xs text-on-surface-variant">
-          Accede a historiales, registros de compras, gastos y configuración.
-        </p>
-      </div>
+    <div className="flex flex-col w-full p-4 gap-5 pb-24">
+      <p className="text-xs text-on-surface-variant px-1">
+        Accede a historiales, registros de compras, gastos y configuración.
+      </p>
 
       {/* Operaciones / Registros */}
       <section className="flex flex-col gap-2">
