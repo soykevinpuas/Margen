@@ -142,57 +142,38 @@ export const AppContent: React.FC = () => {
   const showSplash = isBootLoading || !minSplashDone;
   const splashMessage = loading ? 'Cargando Margen...' : 'Sincronizando negocio...';
 
-  // 1. Mientras Firebase Auth o el negocio siguen cargando, mostramos solo el SplashScreen
-  if (isBootLoading) {
-    return (
-      <AnimatePresence>
-        <SplashScreen message={splashMessage} />
-      </AnimatePresence>
-    );
-  }
-
-  // 2. Flujo sin sesión: landing pública, o demo en modo invitado
-  if (!user && !guestMode) {
-    return (
-      <>
-        <AnimatePresence>
-          {showSplash && <SplashScreen message={splashMessage} />}
-        </AnimatePresence>
-        <LandingPage
-          onEnterApp={handleEnterDemo}
-          onOpenAuth={() => setIsAuthOpen(true)}
-          demo
-        />
-        <AuthModal
-          isOpen={isAuthOpen}
-          onClose={() => setIsAuthOpen(false)}
-        />
-      </>
-    );
-  }
-
-  // 3. Authenticated Flow (User is logged in)
-  // If user actively toggles landing view mode from menu:
-  if (viewMode === 'landing') {
-    return (
-      <>
-        <LandingPage
-          onEnterApp={() => setViewMode('app')}
-          onOpenAuth={() => setViewMode('app')}
-        />
-        <AuthModal
-          isOpen={isAuthOpen}
-          onClose={() => setIsAuthOpen(false)}
-        />
-      </>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-background text-on-surface font-sans flex flex-col lg:flex-row items-center lg:items-stretch justify-start antialiased selection:bg-primary selection:text-on-primary">
+    <>
+      {/* Una sola instancia montada del Splash para que nunca se reinicie al terminar de cargar Firebase */}
       <AnimatePresence>
         {showSplash && <SplashScreen message={splashMessage} />}
       </AnimatePresence>
+
+      {isBootLoading ? null : !user && !guestMode ? (
+        <>
+          <LandingPage
+            onEnterApp={handleEnterDemo}
+            onOpenAuth={() => setIsAuthOpen(true)}
+            demo
+          />
+          <AuthModal
+            isOpen={isAuthOpen}
+            onClose={() => setIsAuthOpen(false)}
+          />
+        </>
+      ) : viewMode === 'landing' ? (
+        <>
+          <LandingPage
+            onEnterApp={() => setViewMode('app')}
+            onOpenAuth={() => setViewMode('app')}
+          />
+          <AuthModal
+            isOpen={isAuthOpen}
+            onClose={() => setIsAuthOpen(false)}
+          />
+        </>
+      ) : (
+    <div className="min-h-screen bg-background text-on-surface font-sans flex flex-col lg:flex-row items-center lg:items-stretch justify-start antialiased selection:bg-primary selection:text-on-primary">
       {/* Sidebar (desktop) */}
       <div className="hidden lg:block order-first">
         <Navbar activeTab={activeTab} setActiveTab={setActiveTab} variant="sidebar" />
@@ -399,6 +380,8 @@ export const AppContent: React.FC = () => {
         onClose={() => setEditState((prev) => ({ ...prev, open: false }))}
       />
     </div>
+      )}
+    </>
   );
 };
 
