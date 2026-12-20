@@ -649,14 +649,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (isStale()) return;
       pending.delete(key);
       if (pending.size === 0) {
-        clearTimeout(fallbackTimer);
         setBusinessLoading(false);
       }
     };
-    // Evita que la pantalla de inicio quede bloqueada si algún listener tarda en red lenta
-    const fallbackTimer = setTimeout(() => {
-      if (!isStale()) setBusinessLoading(false);
-    }, 3000);
     const onErr = (label: string, key: string) => (err: unknown) => {
       if (isStale()) return;
       console.error(`${label} snapshot error:`, err);
@@ -766,7 +761,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     return () => {
-      clearTimeout(fallbackTimer);
       genRef.current += 1; // invalidate in-flight callbacks immediately
       unsubSettings();
       unsubCategories();

@@ -8,6 +8,7 @@ import {
   getRangeFinancialTotals,
 } from '../../utils/calculations';
 import { EditRecordHandler } from './EditarRegistroModal';
+import { resolveMetricColors } from '../../lib/theme';
 
 interface CalendarioMesModalProps {
   isOpen: boolean;
@@ -23,6 +24,7 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
 }) => {
   const { settings, sales, operatingExpenses, batches, products, deleteSale } = useApp();
   const { displayCurrency, exchangeRate } = settings;
+  const metricColors = resolveMetricColors(settings.metricColors);
 
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
@@ -187,15 +189,15 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
         {/* Legend */}
         <div className="px-4 py-1.5 bg-surface-container/30 border-b border-outline-variant/20 flex items-center justify-around text-[10px] text-on-surface-variant">
           <div className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-violet-500"></span>
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: metricColors.ingreso }}></span>
             <span>Ingresado</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: metricColors.gasto }}></span>
             <span>Gastado</span>
           </div>
           <div className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: metricColors.ganancia }}></span>
             <span>Ganancia</span>
           </div>
         </div>
@@ -224,8 +226,17 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-violet-500/10 border border-violet-500/25 rounded-lg px-2 py-1.5 flex flex-col min-w-0">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-violet-400">
+            <div
+              className="rounded-lg px-2 py-1.5 flex flex-col min-w-0 border"
+              style={{
+                backgroundColor: `${metricColors.ingreso}18`,
+                borderColor: `${metricColors.ingreso}40`,
+              }}
+            >
+              <span
+                className="text-[9px] font-bold uppercase tracking-wider"
+                style={{ color: metricColors.ingreso }}
+              >
                 Ingresado
               </span>
               <span
@@ -236,26 +247,44 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
               </span>
             </div>
 
-            <div className="bg-rose-500/10 border border-rose-500/25 rounded-lg px-2 py-1.5 flex flex-col min-w-0">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-rose-400">
+            <div
+              className="rounded-lg px-2 py-1.5 flex flex-col min-w-0 border"
+              style={{
+                backgroundColor: `${metricColors.gasto}18`,
+                borderColor: `${metricColors.gasto}40`,
+              }}
+            >
+              <span
+                className="text-[9px] font-bold uppercase tracking-wider"
+                style={{ color: metricColors.gasto }}
+              >
                 Gastado
               </span>
               <span
-                className="text-xs font-extrabold text-rose-300 tabular-nums truncate"
+                className="text-xs font-extrabold tabular-nums truncate"
+                style={{ color: metricColors.gasto }}
                 title={`${formatMoney(monthGastado, displayCurrency, exchangeRate)} (mercancía + ${formatMoney(monthTotals.gastosDeVentaMXN, displayCurrency, exchangeRate)} venta + ${formatMoney(monthTotals.gastosOperativosMXN, displayCurrency, exchangeRate)} gastos op.)`}
               >
                 {formatMoney(monthGastado, displayCurrency, exchangeRate)}
               </span>
             </div>
 
-            <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2 py-1.5 flex flex-col min-w-0">
-              <span className="text-[9px] font-bold uppercase tracking-wider text-emerald-400">
+            <div
+              className="rounded-lg px-2 py-1.5 flex flex-col min-w-0 border"
+              style={{
+                backgroundColor: `${metricColors.ganancia}18`,
+                borderColor: `${metricColors.ganancia}40`,
+              }}
+            >
+              <span
+                className="text-[9px] font-bold uppercase tracking-wider"
+                style={{ color: metricColors.ganancia }}
+              >
                 Ganancia
               </span>
               <span
-                className={`text-xs font-extrabold tabular-nums truncate ${
-                  monthGanancia >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                }`}
+                className="text-xs font-extrabold tabular-nums truncate"
+                style={{ color: monthGanancia >= 0 ? metricColors.ganancia : metricColors.gasto }}
                 title={formatMoney(monthGanancia, displayCurrency, exchangeRate)}
               >
                 {formatMoney(monthGanancia, displayCurrency, exchangeRate)}
@@ -273,9 +302,13 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
                 <>
                   <strong className="text-on-surface truncate">{bestDayLabel}</strong>
                   <span
-                    className={`font-bold shrink-0 ${
-                      bestDay && bestDay.ganancia >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                    }`}
+                    className="font-bold shrink-0"
+                    style={{
+                      color:
+                        bestDay && bestDay.ganancia >= 0
+                          ? metricColors.ganancia
+                          : metricColors.gasto,
+                    }}
                   >
                     {bestDay && bestDay.ganancia >= 0 ? '+' : ''}
                     {formatMoney(bestDay ? bestDay.ganancia : 0, displayCurrency, exchangeRate)}
@@ -288,7 +321,9 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
 
             <span className="text-on-surface-variant shrink-0">
               Margen{' '}
-              <strong className={monthGanancia >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+              <strong
+                style={{ color: monthGanancia >= 0 ? metricColors.ganancia : metricColors.gasto }}
+              >
                 {monthMargenPct.toFixed(0)}%
               </strong>
             </span>
@@ -358,7 +393,7 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
                   {hasActivity ? (
                     <div className="flex flex-col gap-0.5 text-[8px] leading-tight font-bold">
                       {stats.ingresado > 0 && (
-                        <span className="text-violet-400 truncate">
+                        <span className="truncate" style={{ color: metricColors.ingreso }}>
                           +
                           {formatMoney(
                             stats.ingresado,
@@ -369,7 +404,7 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
                         </span>
                       )}
                       {stats.gastado > 0 && (
-                        <span className="text-rose-400 truncate">
+                        <span className="truncate" style={{ color: metricColors.gasto }}>
                           -
                           {formatMoney(
                             stats.gastado,
@@ -381,9 +416,10 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
                       )}
                       {stats.ganancia !== 0 && (
                         <span
-                          className={`truncate ${
-                            stats.ganancia > 0 ? 'text-emerald-400' : 'text-rose-400'
-                          }`}
+                          className="truncate"
+                          style={{
+                            color: stats.ganancia > 0 ? metricColors.ganancia : metricColors.gasto,
+                          }}
                         >
                           =
                           {formatMoney(
@@ -420,21 +456,60 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="bg-violet-500/10 border border-violet-500/20 rounded-lg p-1.5">
-                  <div className="text-[9px] text-violet-400 font-bold uppercase">Ingresado</div>
+                <div
+                  className="rounded-lg p-1.5 border"
+                  style={{
+                    backgroundColor: `${metricColors.ingreso}18`,
+                    borderColor: `${metricColors.ingreso}38`,
+                  }}
+                >
+                  <div
+                    className="text-[9px] font-bold uppercase"
+                    style={{ color: metricColors.ingreso }}
+                  >
+                    Ingresado
+                  </div>
                   <div className="font-bold text-on-surface">
                     {formatMoney(selectedStats.ingresado, displayCurrency, exchangeRate)}
                   </div>
                 </div>
-                <div className="bg-rose-500/10 border border-rose-500/20 rounded-lg p-1.5">
-                  <div className="text-[9px] text-rose-400 font-bold uppercase">Gastado</div>
-                  <div className="font-bold text-rose-300">
+                <div
+                  className="rounded-lg p-1.5 border"
+                  style={{
+                    backgroundColor: `${metricColors.gasto}18`,
+                    borderColor: `${metricColors.gasto}38`,
+                  }}
+                >
+                  <div
+                    className="text-[9px] font-bold uppercase"
+                    style={{ color: metricColors.gasto }}
+                  >
+                    Gastado
+                  </div>
+                  <div className="font-bold" style={{ color: metricColors.gasto }}>
                     {formatMoney(selectedStats.gastado, displayCurrency, exchangeRate)}
                   </div>
                 </div>
-                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-1.5">
-                  <div className="text-[9px] text-emerald-400 font-bold uppercase">Ganancia Libre</div>
-                  <div className={`font-bold ${selectedStats.ganancia >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                <div
+                  className="rounded-lg p-1.5 border"
+                  style={{
+                    backgroundColor: `${metricColors.ganancia}18`,
+                    borderColor: `${metricColors.ganancia}38`,
+                  }}
+                >
+                  <div
+                    className="text-[9px] font-bold uppercase"
+                    style={{ color: metricColors.ganancia }}
+                  >
+                    Ganancia Libre
+                  </div>
+                  <div
+                    className="font-bold"
+                    style={{
+                      color:
+                        selectedStats.ganancia >= 0 ? metricColors.ganancia : metricColors.gasto,
+                    }}
+                  >
                     {formatMoney(selectedStats.ganancia, displayCurrency, exchangeRate)}
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import { ChartRenderer, ChartDataPoint } from '../ChartRenderer';
 import { TopVentasSection } from '../TopVentasSection';
 import { CalendarioMesModal } from '../modals/CalendarioMesModal';
 import { EditRecordHandler } from '../modals/EditarRegistroModal';
+import { resolveMetricColors } from '../../lib/theme';
 
 interface InicioViewProps {
   onNavigateTab: (tab: 'inicio' | 'inventario' | 'mas') => void;
@@ -92,6 +93,7 @@ export const InicioView: React.FC<InicioViewProps> = ({
 }) => {
   const { settings, products, categories, batches, sales, operatingExpenses } = useApp();
   const { displayCurrency, exchangeRate, chartType = 'barras' } = settings;
+  const metricColors = resolveMetricColors(settings.metricColors);
 
   // Modals & Interactive States
   const [isCalendarioOpen, setIsCalendarioOpen] = useState(false);
@@ -223,14 +225,15 @@ export const InicioView: React.FC<InicioViewProps> = ({
               <div className="grid grid-cols-3 divide-x divide-outline-variant/40">
                 {/* INGRESO (entrada) */}
                 <div className="flex flex-col gap-1 px-2.5 py-3">
-                  <div className="flex items-center gap-1 text-violet-400">
+                  <div className="flex items-center gap-1" style={{ color: metricColors.ingreso }}>
                     <span className="material-symbols-outlined text-[13px]">south_east</span>
                     <span className="text-[9px] font-extrabold uppercase tracking-wider">
                       Ingreso
                     </span>
                   </div>
                   <span
-                    className="font-headline font-extrabold text-[13px] leading-none text-violet-400 tabular-nums break-words leading-tight"
+                    className="font-headline font-extrabold text-[13px] leading-none tabular-nums break-words leading-tight"
+                    style={{ color: metricColors.ingreso }}
                     title={moneyTitle(totals.ingresosMXN)}
                   >
                     {formatMoney(entradaAnimated, displayCurrency, exchangeRate)}
@@ -245,7 +248,7 @@ export const InicioView: React.FC<InicioViewProps> = ({
 
                 {/* GASTO */}
                 <div className="flex flex-col gap-1 px-2.5 py-3">
-                  <div className="flex items-center gap-1 text-rose-400">
+                  <div className="flex items-center gap-1" style={{ color: metricColors.gasto }}>
                     <span className="material-symbols-outlined text-[13px]">
                       account_balance_wallet
                     </span>
@@ -254,7 +257,8 @@ export const InicioView: React.FC<InicioViewProps> = ({
                     </span>
                   </div>
                   <span
-                    className="font-headline font-extrabold text-[13px] leading-none text-rose-400 tabular-nums break-words leading-tight"
+                    className="font-headline font-extrabold text-[13px] leading-none tabular-nums break-words leading-tight"
+                    style={{ color: metricColors.gasto }}
                     title={moneyTitle(totals.gastoMXN)}
                   >
                     {formatMoney(gastoAnimated, displayCurrency, exchangeRate)}
@@ -267,9 +271,10 @@ export const InicioView: React.FC<InicioViewProps> = ({
                 {/* GANANCIA (métrica destacada) */}
                 <div className="flex flex-col gap-1 px-2.5 py-3 bg-primary/5">
                   <div
-                    className={`flex items-center gap-1 ${
-                      isNegativeProfit ? 'text-rose-400' : 'text-emerald-400'
-                    }`}
+                    className="flex items-center gap-1"
+                    style={{
+                      color: isNegativeProfit ? metricColors.gasto : metricColors.ganancia,
+                    }}
                   >
                     <span className="material-symbols-outlined text-[13px]">payments</span>
                     <span className="text-[9px] font-extrabold uppercase tracking-wider">
@@ -277,9 +282,10 @@ export const InicioView: React.FC<InicioViewProps> = ({
                     </span>
                   </div>
                   <span
-                    className={`font-headline font-extrabold text-[13px] leading-none tabular-nums break-words leading-tight ${
-                      isNegativeProfit ? 'text-rose-400' : 'text-emerald-400'
-                    }`}
+                    className="font-headline font-extrabold text-[13px] leading-none tabular-nums break-words leading-tight"
+                    style={{
+                      color: isNegativeProfit ? metricColors.gasto : metricColors.ganancia,
+                    }}
                     title={moneyTitle(totals.gananciaMXN)}
                   >
                     {formatMoney(gananciaAnimated, displayCurrency, exchangeRate)}
