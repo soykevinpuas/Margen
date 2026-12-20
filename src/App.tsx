@@ -70,6 +70,7 @@ export const AppContent: React.FC = () => {
   const vitrinaSlug = window.location.pathname.match(VITRINA_PATH_REGEX)?.[1];
 
   // Modal States
+  const [isVenderOpen, setIsVenderOpen] = useState(false);
   const [isCompraOpen, setIsCompraOpen] = useState(false);
   const [preselectedCompraProduct, setPreselectedCompraProduct] = useState<string | null>(null);
   const [isGastoOpen, setIsGastoOpen] = useState(false);
@@ -108,7 +109,7 @@ export const AppContent: React.FC = () => {
     mas: 'Más Opciones',
   };
 
-  const [overlayView, setOverlayView] = useState<'vender' | 'graficas' | null>(null);
+  const [overlayView, setOverlayView] = useState<'graficas' | null>(null);
 
   // 0. Vitrina pública /{slug}: visitante sin login, sin chrome de app
   // (después de todos los hooks; pathname es estable sin recarga)
@@ -131,11 +132,11 @@ export const AppContent: React.FC = () => {
     setIsCompraOpen(true);
   };
 
-  /** Abre el overlay de Venta con un producto preseleccionado (desde Inventario / detalle) */
+  /** Abre el modal de Venta (opcionalmente con un producto preseleccionado) */
   const handleOpenVenderConProducto = (productId: string | null) => {
     setSelectedProductId(null);
     setPreselectedProductForSale(productId);
-    setOverlayView('vender');
+    setIsVenderOpen(true);
   };
 
   const isBootLoading = loading || (!!user && businessLoading);
@@ -224,39 +225,6 @@ export const AppContent: React.FC = () => {
             />
           )}
 
-          {overlayView === 'vender' && (
-            <div className="flex flex-col">
-              <div className="p-2">
-                <button
-                  onClick={() => setOverlayView(null)}
-                  className="flex items-center gap-1 text-sm text-on-surface-variant hover:text-on-surface"
-                >
-                  <span className="material-symbols-outlined">arrow_back</span>
-                  Volver
-                </button>
-              </div>
-              <VenderView
-                preselectedProductId={preselectedProductForSale}
-                onSaleSuccess={() => {
-                  setPreselectedProductForSale(null);
-                }}
-                onGoToHistory={() => {
-                  setOverlayView(null);
-                  setIsHistorialVentasOpen(true);
-                }}
-                onOpenNuevoProducto={() => {
-                  setEditingProductId(null);
-                  setIsNuevoProductoOpen(true);
-                }}
-                onCloseVender={() => {
-                  setOverlayView(null);
-                  setPreselectedProductForSale(null);
-                }}
-                onEdit={editRecord}
-              />
-            </div>
-          )}
-
           {overlayView === 'graficas' && (
             <div className="flex flex-col">
               <div className="p-2">
@@ -304,6 +272,30 @@ export const AppContent: React.FC = () => {
       </div>
 
       {/* MODALS */}
+      {isVenderOpen && (
+        <VenderView
+          preselectedProductId={preselectedProductForSale}
+          onSaleSuccess={() => {
+            setPreselectedProductForSale(null);
+          }}
+          onGoToHistory={() => {
+            setIsVenderOpen(false);
+            setPreselectedProductForSale(null);
+            setIsHistorialVentasOpen(true);
+          }}
+          onOpenNuevoProducto={() => {
+            setIsVenderOpen(false);
+            setEditingProductId(null);
+            setIsNuevoProductoOpen(true);
+          }}
+          onCloseVender={() => {
+            setIsVenderOpen(false);
+            setPreselectedProductForSale(null);
+          }}
+          onEdit={editRecord}
+        />
+      )}
+
       <NuevaCompraModal
         preselectedProductId={preselectedCompraProduct}
         isOpen={isCompraOpen}

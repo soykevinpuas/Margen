@@ -492,8 +492,34 @@ export const VenderView: React.FC<VenderViewProps> = ({
   };
 
   return (
-    <div className={`flex flex-col w-full ${activeTab === 'registrar' ? 'pb-[280px]' : 'pb-24'}`}>
-      <div className="px-4 py-4 space-y-4">
+    <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+      <div className="bg-surface-container-high border border-outline-variant w-full max-w-lg rounded-t-2xl sm:rounded-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        {/* Modal Header */}
+        <div className="px-4 py-3.5 border-b border-outline-variant flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/30 flex items-center justify-center text-primary shrink-0">
+              <span className="material-symbols-outlined text-lg">point_of_sale</span>
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-headline font-bold text-on-surface truncate">
+                Registrar Venta
+              </h2>
+              <p className="text-[10px] text-on-surface-variant truncate">
+                Descuento FIFO, canal, ubicación y margen real
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onCloseVender?.()}
+            className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface shrink-0"
+          >
+            <span className="material-symbols-outlined text-base">close</span>
+          </button>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="px-4 py-3.5 space-y-4 overflow-y-auto overflow-x-hidden flex-1">
         {/* Top Tab Selector */}
         <div className="flex bg-surface-container border border-outline-variant rounded-xl p-1">
           <button
@@ -957,73 +983,6 @@ export const VenderView: React.FC<VenderViewProps> = ({
               />
             </div>
           )}
-
-      {/* STICKY BOTTOM SUMMARY PANEL */}
-      {selectedProduct && (
-        <div className="fixed bottom-[64px] lg:bottom-0 left-0 right-0 max-w-lg lg:max-w-5xl mx-auto bg-surface-container/95 backdrop-blur-md border-t border-x border-outline-variant/60 rounded-t-2xl z-40 p-4 space-y-3 shadow-2xl">
-          <div className="flex justify-between items-end">
-            <div className="space-y-0.5">
-              <span className="text-[10px] text-on-surface-variant uppercase font-bold tracking-wider">
-                Ingreso Total
-              </span>
-              <div className="text-xl font-headline font-bold text-on-surface leading-none">
-                {formatMoney(totalRevenue, displayCurrency, exchangeRate)}
-              </div>
-            </div>
-
-            <div className="text-right space-y-0.5">
-              <span className="text-[10px] text-on-surface-variant font-medium">
-                Costo Producto + Gastos
-              </span>
-              <div className="text-xs font-bold text-on-surface">
-                -{formatMoney(totalCost, displayCurrency, exchangeRate)}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-between items-center bg-surface-container-lowest rounded-xl p-3 border border-outline-variant">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-8 rounded-full bg-tertiary/10 flex items-center justify-center">
-                <span className="material-symbols-outlined text-tertiary text-[18px]">
-                  trending_up
-                </span>
-              </div>
-              <span className="text-xs font-bold text-on-surface">Ganancia</span>
-            </div>
-
-            <div className="text-right flex flex-col">
-              <span
-                className={`text-base font-headline font-bold ${
-                  profit >= 0 ? 'text-tertiary' : 'text-error'
-                }`}
-              >
-                {formatMoney(profit, displayCurrency, exchangeRate)}
-              </span>
-              <span
-                className={`text-[10px] font-bold px-1.5 py-0.5 rounded self-end mt-0.5 ${
-                  profit >= 0
-                    ? 'text-tertiary bg-tertiary/20'
-                    : 'text-error bg-error/20'
-                }`}
-              >
-                {marginPct.toFixed(1)}% MARGEN
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleConfirmSale}
-            disabled={quantity <= 0 || availableStock === 0}
-            className="w-full py-3.5 bg-primary text-on-primary font-bold rounded-xl shadow-lg shadow-primary/20 hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
-          >
-            <span className="material-symbols-outlined text-[20px]">
-              check_circle
-            </span>
-            Confirmar Venta
-          </button>
-        </div>
-      )}
       </form>
       ) : (
         /* HISTORIAL DE VENTAS TAB */
@@ -1254,6 +1213,56 @@ export const VenderView: React.FC<VenderViewProps> = ({
           )}
         </div>
       )}
+        </div>
+
+        {/* Footer fijo del modal con resumen y botón Confirmar Venta */}
+        {activeTab === 'registrar' && selectedProduct && (
+          <div className="px-4 py-3 border-t border-outline-variant bg-surface-container space-y-2.5 shrink-0">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div>
+                <span className="block text-[9px] text-on-surface-variant uppercase font-bold tracking-wider">
+                  Ingreso Total
+                </span>
+                <span className="text-base font-headline font-extrabold text-on-surface tabular-nums">
+                  {formatMoney(totalRevenue, displayCurrency, exchangeRate)}
+                </span>
+              </div>
+
+              <div className="text-center">
+                <span className="block text-[9px] text-on-surface-variant uppercase font-bold tracking-wider">
+                  Costo + Gastos
+                </span>
+                <span className="text-xs font-bold text-on-surface-variant tabular-nums">
+                  -{formatMoney(totalCost, displayCurrency, exchangeRate)}
+                </span>
+              </div>
+
+              <div className="text-right">
+                <span className="block text-[9px] text-on-surface-variant uppercase font-bold tracking-wider">
+                  Ganancia ({marginPct.toFixed(0)}%)
+                </span>
+                <span
+                  className={`text-sm font-headline font-extrabold tabular-nums ${
+                    profit >= 0 ? 'text-tertiary' : 'text-error'
+                  }`}
+                >
+                  {profit >= 0 ? '+' : ''}
+                  {formatMoney(profit, displayCurrency, exchangeRate)}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleConfirmSale}
+              disabled={numericQty <= 0 || availableStock === 0}
+              className="w-full py-3 bg-primary text-on-primary font-bold text-xs rounded-xl shadow-lg shadow-primary/20 hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
+            >
+              <span className="material-symbols-outlined text-[18px]">check_circle</span>
+              Confirmar Venta
+            </button>
+          </div>
+        )}
       </div>
 
       {/* PRODUCT SELECTOR SHEET MODAL */}
