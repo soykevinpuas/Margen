@@ -1,15 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { ImagenZoom } from '../ImagenZoom';
 import {
   buildFinancialChartPoints,
   formatMoney,
-  getProductBadges,
   getPeriodTotals,
   METRIC_PERIOD_LABEL,
   MetricPeriod,
 } from '../../utils/calculations';
 import { ChartRenderer, ChartDataPoint } from '../ChartRenderer';
+import { TopVentasSection } from '../TopVentasSection';
 import { CalendarioMesModal } from '../modals/CalendarioMesModal';
 import { EditRecordHandler } from '../modals/EditarRegistroModal';
 
@@ -101,9 +100,6 @@ export const InicioView: React.FC<InicioViewProps> = ({
   const [showChart, setShowChart] = useState(false);
   const [chartSelectedIndex, setChartSelectedIndex] = useState<number | null>(null);
 
-  // Top Ventas: lista detallada <-> gráfica de barras
-  const [topView, setTopView] = useState<'lista' | 'grafica'>('lista');
-
   // Temporalidad del dashboard KPI (rota automáticamente cada 5s)
   const [periodIndex, setPeriodIndex] = useState(0);
   // Reinicia el ciclo cuando el usuario elige una temporalidad manualmente
@@ -142,62 +138,12 @@ export const InicioView: React.FC<InicioViewProps> = ({
     0
   );
 
-  const confirmedSales = sales.filter((s) => s.estado === 'confirmada');
-
   // ---- Gráfica inline (últimos 7 días) para el toggle del Resumen Financiero ----
   // Cálculo ligero: solo se ejecuta cuando la gráfica está visible.
   const chartPoints: ChartDataPoint[] = React.useMemo(() => {
     if (!showChart) return [];
     return buildFinancialChartPoints(sales, operatingExpenses, 'dia');
   }, [showChart, sales, operatingExpenses]);
-
-  // Top Ventas (histórico): unidades, ingresos y ganancia por producto
-  const TOP_LIMIT = 5;
-  const productStatsMap = new Map<
-    string,
-    { qty: number; revenueMXN: number; profitMXN: number }
-  >();
-
-  confirmedSales.forEach((s) => {
-    const prev = productStatsMap.get(s.productoId) ?? {
-      qty: 0,
-      revenueMXN: 0,
-      profitMXN: 0,
-    };
-    productStatsMap.set(s.productoId, {
-      qty: prev.qty + s.cantidad,
-      revenueMXN: prev.revenueMXN + s.ingresoTotalMXN,
-      profitMXN: prev.profitMXN + s.gananciaVentaMXN,
-    });
-  });
-
-  const topSellingProducts = [...products]
-    .map((p) => {
-      const stats = productStatsMap.get(p.id) ?? {
-        qty: 0,
-        revenueMXN: 0,
-        profitMXN: 0,
-      };
-      return {
-        product: p,
-        qtySold: stats.qty,
-        revenueMXN: stats.revenueMXN,
-        profitMXN: stats.profitMXN,
-      };
-    })
-    .filter((item) => item.qtySold > 0)
-    .sort((a, b) => b.qtySold - a.qtySold || b.revenueMXN - a.revenueMXN)
-    .slice(0, TOP_LIMIT);
-
-  const topTotals = topSellingProducts.reduce(
-    (acc, item) => ({
-      qty: acc.qty + item.qtySold,
-      revenueMXN: acc.revenueMXN + item.revenueMXN,
-    }),
-    { qty: 0, revenueMXN: 0 }
-  );
-
-  const topMaxQty = topSellingProducts[0]?.qtySold ?? 1;
 
   return (
     <div className="flex flex-col w-full px-4 gap-6 pt-2 pb-8">
@@ -482,167 +428,17 @@ export const InicioView: React.FC<InicioViewProps> = ({
         </div>
       </section>
 
-      {/* Top Ventas */}
-      <section className="flex flex-col gap-3">
-        <div className="flex justify-between items-center gap-2">
-          <h2 className="text-xs font-headline font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-2">
-            <span
-              className="material-symbols-outlined text-[16px] text-amber-500"
-              style={{ fontVariationSettings: "'FILL' 1" }}
-            >
-              local_fire_department
-            </span>
-            Top Ventas
-          </h2>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-wider text-on-surface-variant/70">
-              Top {TOP_LIMIT} histórico
-            </span>
-            <button
-              type="button"
-              onClick={() => setTopView((v) => (v === 'lista' ? 'grafica' : 'lista'))}
-              title={topView === 'lista' ? 'Ver gráfica de barras' : 'Ver lista detallada'}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-outline-variant bg-surface-container text-on-surface-variant hover:text-primary hover:border-primary/40 transition-colors text-[10px] font-bold"
-            >
-              <span className="material-symbols-outlined text-[14px]">
-                {topView === 'lista' ? 'bar_chart' : 'view_list'}
-              </span>
-              {topView === 'lista' ? 'Gráfica' : 'Lista'}
-            </button>
-          </div>
-        </div>
-
-        {topSellingProducts.length === 0 ? (
-          <div className="bg-surface-container border border-outline-variant rounded-lg p-4 text-center text-xs text-on-surface-variant">
-            Aún no se han registrado ventas en el sistema.
-          </div>
-        ) : topView === 'lista' ? (
-          <div className="bg-surface-container rounded-xl border border-outline-variant overflow-hidden divide-y divide-outline-variant/40">
-            {topSellingProducts.map((item, index) => {
-              const badges = getProductBadges(item.product, batches, sales);
-              const categoria = categories.find(
-                (c) => c.id === item.product.categoriaId
-              );
-
-              return (
-                <div
-                  key={item.product.id}
-                  onClick={() => onSelectProduct(item.product.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onSelectProduct(item.product.id);
-                    }
-                  }}
-                  className="w-full flex items-center gap-2.5 p-2.5 text-left cursor-pointer hover:bg-surface-container-high/60 transition-colors"
-                >
-                  <span
-                    className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[10px] font-extrabold ${
-                      index === 0
-                        ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                        : 'bg-surface-container-high text-on-surface-variant'
-                    }`}
-                  >
-                    {index + 1}
-                  </span>
-
-                  <div className="w-10 h-10 shrink-0 rounded-lg overflow-hidden bg-surface-container-lowest border border-outline-variant flex items-center justify-center">
-                    {item.product.imagen ? (
-                      <ImagenZoom
-                        src={item.product.imagen}
-                        alt={item.product.nombre}
-                        className="w-full h-full object-cover"
-                        imgClassName="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="material-symbols-outlined text-on-surface-variant text-lg">
-                        inventory_2
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1 min-w-0">
-                      <h3 className="text-xs font-bold text-on-surface truncate">
-                        {item.product.nombre}
-                      </h3>
-                      {badges.length > 0 && (
-                        <span className="text-[10px] shrink-0">{badges.join(' ')}</span>
-                      )}
-                    </div>
-                    <p className="text-[10px] text-on-surface-variant truncate">
-                      {categoria?.nombre ?? 'General'} ·{' '}
-                      <strong className="text-tertiary font-bold">
-                        {item.qtySold} vendidos
-                      </strong>
-                    </p>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <p className="text-[11px] font-bold text-on-surface tabular-nums">
-                      {formatMoney(item.revenueMXN, displayCurrency, exchangeRate)}
-                    </p>
-                    <p className="text-[9px] font-bold text-tertiary tabular-nums">
-                      +{formatMoney(item.profitMXN, displayCurrency, exchangeRate)}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-
-            <div className="flex items-center justify-between gap-2 px-3 py-2 bg-background/40 text-[9px] text-on-surface-variant">
-              <span>
-                {topTotals.qty} unidades en el top {topSellingProducts.length}
-              </span>
-              <span className="font-bold text-on-surface tabular-nums">
-                {formatMoney(topTotals.revenueMXN, displayCurrency, exchangeRate)}
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-surface-container rounded-xl border border-outline-variant p-3 flex flex-col gap-3">
-            {topSellingProducts.map((item, index) => {
-              const pct = Math.max(
-                6,
-                Math.round((item.qtySold / topMaxQty) * 100)
-              );
-
-              return (
-                <button
-                  key={item.product.id}
-                  type="button"
-                  onClick={() => onSelectProduct(item.product.id)}
-                  className="w-full text-left group"
-                >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-[10px] font-bold text-on-surface truncate">
-                      <span className="text-on-surface-variant mr-1">#{index + 1}</span>
-                      {item.product.nombre}
-                    </span>
-                    <span className="text-[10px] font-bold text-tertiary shrink-0 tabular-nums">
-                      {item.qtySold} vendidos
-                    </span>
-                  </div>
-                  <div className="h-2.5 rounded-full bg-surface-container-high overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-primary group-hover:bg-primary/80 transition-colors"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="flex justify-end mt-0.5">
-                    <span className="text-[9px] text-on-surface-variant tabular-nums">
-                      {formatMoney(item.revenueMXN, displayCurrency, exchangeRate)}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      {/* Top Ventas con 4 filtros (Ganancias, Liquidez, Volumen, Peores) y gráfica enriquecida */}
+      <TopVentasSection
+        products={products}
+        batches={batches}
+        sales={sales}
+        categories={categories}
+        displayCurrency={displayCurrency}
+        exchangeRate={exchangeRate}
+        metricColors={settings.metricColors}
+        onSelectProduct={onSelectProduct}
+      />
 
       {/* Monthly Financial Calendar Modal */}
       <CalendarioMesModal
