@@ -70,6 +70,8 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
 
   const compact = (v: number) => formatMoneyCompact(v, displayCurrency, exchangeRate);
   const full = (v: number) => formatMoney(v, displayCurrency, exchangeRate);
+  // Altura exacta en px para el área útil de barras (evita desfases de % en flex en Safari/iOS)
+  const barTrackHeight = Math.max(84, height - (cfg.showValues ? 54 : 42));
 
   const selectedPt =
     selectedIndex !== null && data[selectedIndex] ? data[selectedIndex] : null;
@@ -214,7 +216,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
       >
         {/* Escala de referencia en el eje Y (máximo, mitad y $0) */}
         {mode !== 'flujo' && (
-          <div className="flex flex-col justify-between items-end pr-1.5 pb-4 pt-1 text-[8px] font-mono text-on-surface-variant/65 shrink-0 select-none pointer-events-none z-10">
+          <div className="flex flex-col justify-between items-end pr-1.5 pb-5 pt-1 text-[8px] font-mono text-on-surface-variant/65 shrink-0 select-none pointer-events-none z-10">
             <span>{compact(mode === 'apiladas' ? maxStackedVal : maxVal)}</span>
             <span>{compact((mode === 'apiladas' ? maxStackedVal : maxVal) / 2)}</span>
             <span>$0</span>
@@ -239,25 +241,25 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
             role="region"
             aria-label="Barras agrupadas: desliza para recorrer los periodos"
           >
-            <div className="h-full w-full flex items-stretch gap-1 px-0.5">
+            <div className="h-full w-full flex items-end gap-1 px-0.5">
               {data.map((pt, idx) => {
                 const isToday = pt.label.startsWith('Hoy');
                 const hasActivity = pt.ingresos > 0 || pt.gastos > 0 || pt.gananciaReal !== 0;
-                const hIngreso =
+                const pxIngreso =
                   pt.ingresos > 0
-                    ? Math.min(100, Math.max(5, Math.round((pt.ingresos / maxVal) * 100)))
+                    ? Math.max(4, Math.round((pt.ingresos / maxVal) * barTrackHeight))
                     : isToday && !hasActivity
-                    ? 2
+                    ? 3
                     : 0;
-                const hGasto =
+                const pxGasto =
                   pt.gastos > 0
-                    ? Math.min(100, Math.max(5, Math.round((pt.gastos / maxVal) * 100)))
+                    ? Math.max(4, Math.round((pt.gastos / maxVal) * barTrackHeight))
                     : 0;
-                const hGanancia =
+                const pxGanancia =
                   pt.gananciaReal > 0
-                    ? Math.min(100, Math.max(5, Math.round((pt.gananciaReal / maxVal) * 100)))
+                    ? Math.max(4, Math.round((pt.gananciaReal / maxVal) * barTrackHeight))
                     : isToday && !hasActivity
-                    ? 2
+                    ? 3
                     : 0;
                 const isSelected = selectedIndex === idx;
                 const topValue = showGan
@@ -270,7 +272,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                   <div
                     key={idx}
                     onClick={() => onSelectPoint?.(isSelected ? null : idx)}
-                    className={`flex-1 min-w-[42px] shrink-0 flex flex-col items-center justify-end h-full min-h-0 group cursor-pointer transition-all rounded-lg px-0.5 py-0.5 ${
+                    className={`flex-1 min-w-[42px] shrink-0 flex flex-col items-center justify-end h-full group cursor-pointer transition-all rounded-lg px-0.5 py-0.5 ${
                       isSelected
                         ? 'bg-primary/20 ring-1 ring-primary shadow-sm'
                         : isToday
@@ -279,31 +281,36 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     }`}
                     title={`${pt.label}: Ingreso ${full(pt.ingresos)} | Gasto ${full(pt.gastos)} | Ganancia ${full(pt.gananciaReal)}`}
                   >
-                    <div className="h-3 flex items-end justify-center shrink-0">
-                      {cfg.showValues && hasActivity && (
-                        <span
-                          className="text-[8px] font-bold leading-none tabular-nums"
-                          style={{
-                            color:
-                              showGan && pt.gananciaReal < 0
-                                ? colors.gasto
-                                : showGan
-                                ? colors.ganancia
-                                : showIng
-                                ? colors.ingreso
-                                : colors.gasto,
-                          }}
-                        >
-                          {compact(topValue)}
-                        </span>
-                      )}
-                    </div>
+                    {cfg.showValues && (
+                      <div className="h-3 flex items-end justify-center shrink-0 mb-0.5">
+                        {hasActivity && (
+                          <span
+                            className="text-[8px] font-bold leading-none tabular-nums"
+                            style={{
+                              color:
+                                showGan && pt.gananciaReal < 0
+                                  ? colors.gasto
+                                  : showGan
+                                  ? colors.ganancia
+                                  : showIng
+                                  ? colors.ingreso
+                                  : colors.gasto,
+                            }}
+                          >
+                            {compact(topValue)}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                    <div className="w-full flex-1 min-h-0 flex items-end justify-center gap-0.5 pt-1">
+                    <div
+                      style={{ height: `${barTrackHeight}px` }}
+                      className="w-full flex items-end justify-center gap-0.5 shrink-0"
+                    >
                       {showIng && (
                         <div
                           style={{
-                            height: `${hIngreso}%`,
+                            height: `${pxIngreso}px`,
                             backgroundColor: colors.ingreso,
                             opacity: isSelected ? 1 : 0.9,
                           }}
@@ -313,7 +320,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                       {showGas && (
                         <div
                           style={{
-                            height: `${hGasto}%`,
+                            height: `${pxGasto}px`,
                             backgroundColor: colors.gasto,
                             opacity: isSelected ? 1 : 0.9,
                           }}
@@ -323,7 +330,7 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                       {showGan && (
                         <div
                           style={{
-                            height: `${hGanancia}%`,
+                            height: `${pxGanancia}px`,
                             backgroundColor: colors.ganancia,
                             opacity: isSelected ? 1 : 0.95,
                           }}
@@ -543,20 +550,31 @@ export const ChartRenderer: React.FC<ChartRendererProps> = ({
                     }`}
                     title={`${pt.label}: Ingreso ${full(pt.ingresos)} | Gastos ${full(pt.gastos)} | Ganancia ${full(pt.gananciaReal)} (${marginPct}%)`}
                   >
-                    <div className="h-3 flex items-end justify-center shrink-0">
-                      {cfg.showValues && totalBar > 0 && (
-                        <span
-                          className="text-[8px] font-extrabold leading-none"
-                          style={{ color: marginPct >= 0 ? colors.ganancia : colors.gasto }}
-                        >
-                          {marginPct}%
-                        </span>
-                      )}
-                    </div>
+                    {cfg.showValues && (
+                      <div className="h-3 flex items-end justify-center shrink-0 mb-0.5">
+                        {totalBar > 0 && (
+                          <span
+                            className="text-[8px] font-extrabold leading-none"
+                            style={{ color: marginPct >= 0 ? colors.ganancia : colors.gasto }}
+                          >
+                            {marginPct}%
+                          </span>
+                        )}
+                      </div>
+                    )}
 
-                    <div className="w-full flex-1 min-h-0 flex items-end justify-center pt-1">
+                    <div
+                      style={{ height: `${barTrackHeight}px` }}
+                      className="w-full flex items-end justify-center shrink-0"
+                    >
                       <div
-                        style={{ height: `${Math.min(100, totalHeightPct)}%` }}
+                        style={{
+                          height: `${
+                            totalBar > 0
+                              ? Math.max(6, Math.round((totalBar / maxStackedVal) * barTrackHeight))
+                              : 0
+                          }px`,
+                        }}
                         className="w-6 rounded-t-md overflow-hidden flex flex-col-reverse bg-surface-container-high/40 transition-all group-hover:brightness-110"
                       >
                         {showGas && gastoShare > 0 && (
