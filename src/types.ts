@@ -165,6 +165,8 @@ export interface Sale {
   estado: 'confirmada' | 'cancelada';
   /** Canal por donde se realizó la venta (opcional, definido por el usuario) */
   canalVenta?: string;
+  /** Ubicación de la venta (detectada por GPS o escrita manualmente, opcional) */
+  ubicacion?: string;
   notas?: string;
   createdAt: string;
 }

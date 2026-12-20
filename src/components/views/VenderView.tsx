@@ -50,6 +50,9 @@ export const VenderView: React.FC<VenderViewProps> = ({
   const [selectedChannel, setSelectedChannel] = useState<string>('');
   const [isAddingChannel, setIsAddingChannel] = useState<boolean>(false);
   const [newChannelInput, setNewChannelInput] = useState<string>('');
+  const [ubicacion, setUbicacion] = useState<string>('');
+  const [isDetectingLocation, setIsDetectingLocation] = useState<boolean>(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const [expenses, setExpenses] = useState<SaleExpenseItem[]>([]);
   const [notes, setNotes] = useState<string>('');
   const [selectedLotIds, setSelectedLotIds] = useState<string[] | null>(null);
@@ -88,6 +91,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
     marginPct: number;
     metodo: string;
     canalVenta?: string;
+    ubicacion?: string;
     notas?: string;
     expenses: SaleExpenseItem[];
     remainingStock: number;
@@ -185,6 +189,51 @@ export const VenderView: React.FC<VenderViewProps> = ({
     setIsAddingChannel(false);
   };
 
+  // Detecta la ubicación actual por GPS y la convierte a colonia/ciudad legible (gratis vía Nominatim)
+  const handleDetectLocation = () => {
+    if (isDetectingLocation) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationError('Tu navegador no soporta ubicación GPS.');
+      return;
+    }
+    setIsDetectingLocation(true);
+    setLocationError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const res = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=16&accept-language=es`
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data?.address || {};
+            const colonia = addr.neighbourhood || addr.suburb || addr.quarter || addr.road;
+            const ciudad = addr.city || addr.town || addr.municipality || addr.village || addr.state;
+            const formatted = [colonia, ciudad].filter(Boolean).join(', ');
+            setUbicacion(formatted || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+          } else {
+            setUbicacion(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+          }
+        } catch {
+          setUbicacion(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
+        } finally {
+          setIsDetectingLocation(false);
+        }
+      },
+      (err) => {
+        setIsDetectingLocation(false);
+        if (err.code === 1) {
+          setLocationError('Permiso de ubicación denegado. Puedes escribirla manualmente.');
+        } else {
+          setLocationError('No se pudo detectar el GPS. Puedes escribir la ubicación manualmente.');
+        }
+      },
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 }
+    );
+  };
+
   // Live Calculations
   const numericQty = Math.max(1, parseInt(String(quantity)) || 1);
   const numericPrice = parseFloat(unitPrice) || 0;
@@ -266,6 +315,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
       customAllocations: allocations,
       fecha: new Date().toISOString(),
       canalVenta: selectedChannel || undefined,
+      ubicacion: ubicacion.trim() || undefined,
       notas: notes,
     });
 
@@ -284,6 +334,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
         marginPct: res.sale.margenPorcentaje,
         metodo: res.sale.metodoAsignacion,
         canalVenta: res.sale.canalVenta,
+        ubicacion: res.sale.ubicacion,
         notas: res.sale.notas,
         expenses: expenses.filter((e) => e.montoMXN > 0),
         remainingStock: Math.max(0, remainingStock),
@@ -293,6 +344,8 @@ export const VenderView: React.FC<VenderViewProps> = ({
       setQuantity(1);
       setUnitPrice('');
       setSelectedChannel('');
+      setUbicacion('');
+      setLocationError(null);
       setExpenses([]);
       setNotes('');
       setIsSuccessScreen(true);
@@ -306,6 +359,8 @@ export const VenderView: React.FC<VenderViewProps> = ({
     setQuantity(1);
     setUnitPrice('');
     setSelectedChannel('');
+    setUbicacion('');
+    setLocationError(null);
     setExpenses([]);
     setNotes('');
   };
@@ -353,6 +408,7 @@ export const VenderView: React.FC<VenderViewProps> = ({
           { label: 'Stock restante', value: `${info.remainingStock} und.` },
           { label: 'Método', value: info.metodo === 'MANUAL' ? 'Lote seleccionado' : 'Lote más antiguo' },
           ...(info.canalVenta ? [{ label: 'Canal de venta', value: info.canalVenta }] : []),
+          ...(info.ubicacion ? [{ label: 'Ubicación', value: info.ubicacion }] : []),
         ]}
         notas={info.notas}
         onSecondary={() => {
@@ -376,7 +432,8 @@ export const VenderView: React.FC<VenderViewProps> = ({
       const matchesSearch =
         s.id.toLowerCase().includes(salesSearch.toLowerCase()) ||
         prodName.includes(salesSearch.toLowerCase()) ||
-        (s.canalVenta?.toLowerCase().includes(salesSearch.toLowerCase()) ?? false);
+        (s.canalVenta?.toLowerCase().includes(salesSearch.toLowerCase()) ?? false) ||
+        (s.ubicacion?.toLowerCase().includes(salesSearch.toLowerCase()) ?? false);
 
       const matchesState =
         salesFilterState === 'todas' ? true : s.estado === salesFilterState;
@@ -687,6 +744,48 @@ export const VenderView: React.FC<VenderViewProps> = ({
                 </div>
               )}
             </div>
+
+            {/* Ubicación de la venta (GPS automático 1-toque o manual) */}
+            <div className="space-y-1.5 pt-1">
+              <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-wider">
+                Ubicación (Opcional)
+              </label>
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[16px]">
+                    location_on
+                  </span>
+                  <input
+                    type="text"
+                    maxLength={80}
+                    placeholder="Ej. Centro, Envío domicilio, Guadalajara..."
+                    value={ubicacion}
+                    onChange={(e) => {
+                      setUbicacion(e.target.value);
+                      if (locationError) setLocationError(null);
+                    }}
+                    className="w-full h-10 bg-surface-container border border-outline-variant text-on-surface rounded-xl pl-8 pr-3 text-xs focus:outline-none focus:border-primary"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDetectLocation}
+                  disabled={isDetectingLocation}
+                  title="Detectar mi ubicación actual por GPS"
+                  className="shrink-0 px-3 h-10 bg-primary/15 border border-primary/35 text-primary hover:bg-primary/25 font-bold rounded-xl text-xs flex items-center gap-1 transition-all active:scale-95 disabled:opacity-50"
+                >
+                  {isDetectingLocation ? (
+                    <span className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  ) : (
+                    <span className="material-symbols-outlined text-[16px]">my_location</span>
+                  )}
+                  <span>{isDetectingLocation ? 'GPS...' : 'Detectar'}</span>
+                </button>
+              </div>
+              {locationError && (
+                <p className="text-[10px] text-amber-400 font-medium">{locationError}</p>
+              )}
+            </div>
           </section>
 
           {/* LOT SELECTOR SUMMARY */}
@@ -984,6 +1083,14 @@ export const VenderView: React.FC<VenderViewProps> = ({
                             {sale.canalVenta && (
                               <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/25">
                                 {sale.canalVenta}
+                              </span>
+                            )}
+                            {sale.ubicacion && (
+                              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant border border-outline-variant inline-flex items-center gap-0.5 max-w-[140px] truncate">
+                                <span className="material-symbols-outlined text-[11px] shrink-0">
+                                  location_on
+                                </span>
+                                <span className="truncate">{sale.ubicacion}</span>
                               </span>
                             )}
                           </div>

@@ -76,6 +76,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
   const [cantidad, setCantidad] = useState('1');
   const [precio, setPrecio] = useState('0');
   const [canalVenta, setCanalVenta] = useState('');
+  const [ubicacion, setUbicacion] = useState('');
   const [cantidadComprada, setCantidadComprada] = useState('1');
   const [costoUnitario, setCostoUnitario] = useState('0');
   const [proveedor, setProveedor] = useState('');
@@ -97,6 +98,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
       setCantidad(String(sale.cantidad ?? 1));
       setPrecio(String(sale.precioVentaUnitarioMXN ?? 0));
       setCanalVenta(sale.canalVenta || '');
+      setUbicacion(sale.ubicacion || '');
       setFecha(getLocalDateKey(sale.fecha));
       setNotas(sale.notas || '');
     } else if (type === 'lote') {
@@ -160,6 +162,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
         cantidad: qty,
         precioVentaUnitarioMXN: price,
         canalVenta,
+        ubicacion,
         fecha,
         notas,
       });
@@ -311,6 +314,17 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
                     <option value={canalVenta}>{canalVenta}</option>
                   )}
                 </select>
+              </div>
+              <div>
+                <label className={labelClass}>Ubicación</label>
+                <input
+                  type="text"
+                  maxLength={80}
+                  value={ubicacion}
+                  placeholder="Ej. Centro, Envío domicilio..."
+                  onChange={(e) => setUbicacion(e.target.value)}
+                  className={inputClass}
+                />
               </div>
             </>
           )}

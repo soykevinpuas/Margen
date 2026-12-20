@@ -43,7 +43,6 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
   const {
     settings,
     updateSettings,
-    resetToSeedData,
     clearAllData,
     businesses,
     currentBusinessId,
@@ -92,14 +91,11 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
     }
   }, [isOpen, settings, focusSection]);
 
-  const [confirmReset, setConfirmReset] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearTypedWord, setClearTypedWord] = useState('');
-  const [resetTypedWord, setResetTypedWord] = useState('');
 
   const [isSaving, setIsSaving] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
   const [loadingStepText, setLoadingStepText] = useState('');
   const [actionSuccessMessage, setActionSuccessMessage] = useState<string | null>(null);
 
@@ -200,24 +196,6 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
     });
     setIsSaving(false);
     onClose();
-  };
-
-  const handleResetData = async () => {
-    if (resetTypedWord.toUpperCase() !== 'DEMO') return;
-    setIsResetting(true);
-    setLoadingStepText('Restableciendo categorías y catálogo...');
-    await new Promise((r) => setTimeout(r, 400));
-    setLoadingStepText('Generando lotes de mercancía y ventas de ejemplo...');
-    await new Promise((r) => setTimeout(r, 400));
-    resetToSeedData();
-    setIsResetting(false);
-    setConfirmReset(false);
-    setResetTypedWord('');
-    setActionSuccessMessage('¡Datos de demostración cargados con éxito!');
-    setTimeout(() => {
-      setActionSuccessMessage(null);
-      onClose();
-    }, 1200);
   };
 
   const handleClearData = async () => {
@@ -960,7 +938,7 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
                   </div>
                 )}
 
-                {(isClearing || isResetting) && (
+                {isClearing && (
                   <div className="p-4 bg-surface-container border border-outline-variant rounded-xl text-center space-y-2">
                     <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
                     <p className="text-xs text-primary font-bold">{loadingStepText}</p>
@@ -1010,62 +988,11 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => {
-                        setConfirmClear(true);
-                        setConfirmReset(false);
-                      }}
+                      onClick={() => setConfirmClear(true)}
                       className="w-full py-2.5 bg-error/10 text-error border border-error/30 font-bold rounded-xl hover:bg-error/20 transition-colors text-xs flex items-center justify-center gap-1.5"
                     >
                       <span className="material-symbols-outlined text-[16px]">delete_sweep</span>
                       Vaciar Inventario (Empezar en Limpio)
-                    </button>
-                  )}
-
-                  {confirmReset ? (
-                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2.5">
-                      <p className="text-amber-400 font-bold text-[11px]">
-                        Cargar datos de demostración. Escribe{' '}
-                        <strong className="font-mono">DEMO</strong>:
-                      </p>
-                      <input
-                        type="text"
-                        placeholder='Escribe "DEMO"'
-                        value={resetTypedWord}
-                        onChange={(e) => setResetTypedWord(e.target.value)}
-                        className="w-full h-9 bg-surface-container border border-amber-500/40 text-on-surface rounded-lg px-3 font-mono font-bold text-xs"
-                      />
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          disabled={resetTypedWord.toUpperCase() !== 'DEMO' || isResetting}
-                          onClick={handleResetData}
-                          className="flex-1 py-2 bg-amber-500 text-slate-950 font-bold rounded-lg text-xs disabled:opacity-40"
-                        >
-                          Cargar Demo
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setConfirmReset(false);
-                            setResetTypedWord('');
-                          }}
-                          className="px-3 py-2 bg-surface-container border border-outline-variant text-on-surface rounded-lg text-xs"
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConfirmReset(true);
-                        setConfirmClear(false);
-                      }}
-                      className="w-full py-2.5 bg-surface-container-highest/40 text-on-surface-variant border border-outline-variant font-medium rounded-xl hover:text-on-surface transition-colors text-xs flex items-center justify-center gap-1.5"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">restore</span>
-                      Cargar Datos de Ejemplo (Demo)
                     </button>
                   )}
                 </div>
@@ -1078,7 +1005,7 @@ export const ConfiguracionModal: React.FC<ConfiguracionModalProps> = ({
             <div className="px-4 py-3 border-t border-outline-variant bg-surface-container-high shrink-0">
               <button
                 type="submit"
-                disabled={isSaving || isClearing || isResetting || isCreatingBusiness}
+                disabled={isSaving || isClearing || isCreatingBusiness}
                 className="w-full py-3 bg-primary text-on-primary font-bold rounded-xl shadow-lg shadow-primary/20 hover:opacity-95 active:scale-95 transition-all text-xs flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {isSaving ? (

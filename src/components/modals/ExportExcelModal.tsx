@@ -37,6 +37,7 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
     ganancia: true,
     margen: true,
     canalVenta: true,
+    ubicacion: true,
     estado: true,
     notas: true,
   });
@@ -217,6 +218,7 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
         if (salesCols.ganancia) salesHeaders.push('Ganancia Neta (MXN)');
         if (salesCols.margen) salesHeaders.push('Margen %');
         if (salesCols.canalVenta) salesHeaders.push('Canal de Venta');
+        if (salesCols.ubicacion) salesHeaders.push('Ubicación');
         if (salesCols.estado) salesHeaders.push('Estado');
         if (salesCols.notas) salesHeaders.push('Notas / Observaciones');
 
@@ -242,6 +244,7 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
           if (salesCols.ganancia) row.push(s.gananciaVentaMXN);
           if (salesCols.margen) row.push(s.margenPorcentaje.toFixed(2) + '%');
           if (salesCols.canalVenta) row.push(s.canalVenta || '-');
+          if (salesCols.ubicacion) row.push(s.ubicacion || '-');
           if (salesCols.estado) row.push(s.estado.toUpperCase());
           if (salesCols.notas) row.push(s.notas || '');
 
@@ -270,6 +273,7 @@ export const ExportExcelModal: React.FC<ExportExcelModalProps> = ({
         if (salesCols.ganancia) totalRow.push(totGan);
         if (salesCols.margen) totalRow.push(totMarg);
         if (salesCols.canalVenta) totalRow.push('-');
+        if (salesCols.ubicacion) totalRow.push('-');
         if (salesCols.estado) totalRow.push('-');
         if (salesCols.notas) totalRow.push('-');
 

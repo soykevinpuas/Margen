@@ -104,6 +104,7 @@ interface AppContextType {
     customAllocations?: BatchAllocation[];
     fecha?: string;
     canalVenta?: string;
+    ubicacion?: string;
     notas?: string;
   }) => { success: boolean; sale?: Sale; message?: string };
   cancelSale: (saleId: string) => { success: boolean; message: string };
@@ -130,7 +131,9 @@ interface AppContextType {
   /** Edita campos de una venta y recalcula ingreso, ganancia y margen */
   updateSale: (
     saleId: string,
-    patch: Partial<Pick<Sale, 'cantidad' | 'precioVentaUnitarioMXN' | 'canalVenta' | 'notas' | 'fecha'>>
+    patch: Partial<
+      Pick<Sale, 'cantidad' | 'precioVentaUnitarioMXN' | 'canalVenta' | 'ubicacion' | 'notas' | 'fecha'>
+    >
   ) => void;
   /** Edita campos de un gasto operativo y lo persiste */
   updateOperatingExpense: (
@@ -1208,6 +1211,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     customAllocations?: BatchAllocation[];
     fecha?: string;
     canalVenta?: string;
+    ubicacion?: string;
     notas?: string;
   }) => {
     const {
@@ -1219,6 +1223,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       customAllocations,
       fecha = new Date().toISOString(),
       canalVenta,
+      ubicacion,
       notas,
     } = saleData;
 
@@ -1251,6 +1256,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ingresoTotalMXN > 0 ? (gananciaVentaMXN / ingresoTotalMXN) * 100 : 0;
 
     const cleanedCanal = canalVenta?.trim() || undefined;
+    const cleanedUbicacion = ubicacion?.trim() || undefined;
 
     const newSale: Sale = {
       id: `V-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -1268,6 +1274,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       metodoAsignacion,
       estado: 'confirmada',
       ...(cleanedCanal ? { canalVenta: cleanedCanal } : {}),
+      ...(cleanedUbicacion ? { ubicacion: cleanedUbicacion } : {}),
       notas,
       createdAt: new Date().toISOString(),
     };
@@ -1420,7 +1427,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateSale = (
     saleId: string,
-    patch: Partial<Pick<Sale, 'cantidad' | 'precioVentaUnitarioMXN' | 'canalVenta' | 'notas' | 'fecha'>>
+    patch: Partial<
+      Pick<Sale, 'cantidad' | 'precioVentaUnitarioMXN' | 'canalVenta' | 'ubicacion' | 'notas' | 'fecha'>
+    >
   ) => {
     const existing = sales.find((s) => s.id === saleId);
     if (!existing) return;
@@ -1433,6 +1442,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const fecha = patch.fecha && patch.fecha.trim() !== '' ? patch.fecha : existing.fecha;
     const canalVenta =
       patch.canalVenta !== undefined ? patch.canalVenta.trim() || undefined : existing.canalVenta;
+    const ubicacion =
+      patch.ubicacion !== undefined ? patch.ubicacion.trim() || undefined : existing.ubicacion;
 
     const requestedQty =
       patch.cantidad !== undefined && Number.isFinite(patch.cantidad)
@@ -1511,6 +1522,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       updatedSale.canalVenta = canalVenta;
     } else {
       delete updatedSale.canalVenta;
+    }
+    if (ubicacion) {
+      updatedSale.ubicacion = ubicacion;
+    } else {
+      delete updatedSale.ubicacion;
     }
 
     setSales((prev) => prev.map((s) => (s.id === saleId ? updatedSale : s)));

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { formatMoney } from '../../utils/calculations';
+import { formatMoney, getProductTotalStock } from '../../utils/calculations';
 import { ExpenseItem } from '../../types';
 import { TicketModal } from './TicketModal';
 
@@ -20,14 +20,16 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
   onOpenNuevoProducto,
   onViewHistorial,
 }) => {
-  const { settings, products, addPurchaseBatch } = useApp();
+  const { settings, products, batches, addPurchaseBatch } = useApp();
   const { displayCurrency, exchangeRate } = settings;
 
   const activeProducts = products.filter((p) => !p.archivado);
 
   const [selectedProductId, setSelectedProductId] = useState<string>(
-    preselectedProductId || (activeProducts[0] ? activeProducts[0].id : '')
+    preselectedProductId || ''
   );
+  const [isProductSheetOpen, setIsProductSheetOpen] = useState<boolean>(false);
+  const [productSearch, setProductSearch] = useState<string>('');
 
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unitCost, setUnitCost] = useState<string>('');
@@ -75,13 +77,9 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       resetFormFields();
-      if (preselectedProductId) {
-        setSelectedProductId(preselectedProductId);
-      } else if (activeProducts.length > 0) {
-        setSelectedProductId(activeProducts[0].id);
-      } else {
-        setSelectedProductId('');
-      }
+      setIsProductSheetOpen(false);
+      setProductSearch('');
+      setSelectedProductId(preselectedProductId || '');
     }
   }, [isOpen, preselectedProductId]);
 
@@ -196,6 +194,8 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
 
   const handleResetForAnotherPurchase = () => {
     setIsConfirmed(false);
+    setSelectedProductId(preselectedProductId || '');
+    setProductSearch('');
     setUnitCost('');
     setTotalProductCost('');
     setExpenses([]);
@@ -203,6 +203,26 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
     setNotes('');
     setIsInitialInventory(false);
   };
+
+  const selectedProduct = selectedProductId
+    ? activeProducts.find((p) => p.id === selectedProductId) || null
+    : null;
+
+  const filteredProducts = [...activeProducts]
+    .filter((p) => {
+      const q = productSearch.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        p.nombre.toLowerCase().includes(q) ||
+        (p.sku && p.sku.toLowerCase().includes(q))
+      );
+    })
+    .sort((a, b) => {
+      const timeA = new Date(a.createdAt || 0).getTime();
+      const timeB = new Date(b.createdAt || 0).getTime();
+      if (timeA !== timeB) return timeB - timeA;
+      return (b.id || '').localeCompare(a.id || '');
+    });
 
   // Ticket de la compra confirmada (recibo tipo ticket)
   if (isConfirmed && lastPurchaseInfo) {
@@ -326,18 +346,147 @@ export const NuevaCompraModal: React.FC<NuevaCompraModalProps> = ({
                   </button>
                 )}
               </div>
-            ) : (
-              <select
-                value={selectedProductId}
-                onChange={(e) => setSelectedProductId(e.target.value)}
-                className="w-full h-10 bg-surface-container border border-outline-variant text-on-surface font-bold rounded-lg px-3 text-xs focus:outline-none focus:border-primary"
+            ) : !selectedProduct ? (
+              <button
+                type="button"
+                onClick={() => setIsProductSheetOpen(true)}
+                className="w-full bg-surface-container border border-outline-variant rounded-xl p-3 flex items-center justify-between cursor-pointer hover:border-primary/50 transition-colors shadow-sm text-left"
               >
-                {activeProducts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre} {p.sku ? `(${p.sku})` : ''}
-                  </option>
-                ))}
-              </select>
+                <div className="flex items-center gap-2.5 text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[18px]">search</span>
+                  <span className="text-xs font-medium">Buscar producto...</span>
+                </div>
+                <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+                  arrow_drop_down
+                </span>
+              </button>
+            ) : (
+              <div className="bg-surface-container border border-outline-variant rounded-xl p-3 flex items-center gap-3 shadow-sm">
+                <div className="w-11 h-11 rounded-lg bg-surface flex-shrink-0 flex items-center justify-center border border-outline-variant overflow-hidden">
+                  {selectedProduct.imagen ? (
+                    <img
+                      src={selectedProduct.imagen}
+                      alt={selectedProduct.nombre}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+                      inventory_2
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <h4 className="text-on-surface font-bold text-xs truncate">
+                    {selectedProduct.nombre}
+                  </h4>
+                  <p className="text-on-surface-variant text-[10px] truncate">
+                    {selectedProduct.sku ? `SKU: ${selectedProduct.sku}` : 'Sin SKU'} · Stock actual:{' '}
+                    <strong className="text-on-surface">
+                      {getProductTotalStock(selectedProduct.id, batches)} u.
+                    </strong>
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedProductId('')}
+                  title="Cambiar producto"
+                  className="w-8 h-8 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[16px]">close</span>
+                </button>
+              </div>
+            )}
+
+            {/* Selector con buscador estilo Vender */}
+            {isProductSheetOpen && (
+              <div className="fixed inset-0 z-[70] bg-background/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+                <div className="bg-surface-container-high border border-outline-variant w-full max-w-md rounded-t-2xl sm:rounded-2xl max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-outline-variant flex items-center justify-between">
+                    <h3 className="text-sm font-headline font-bold text-on-surface">
+                      Seleccionar Producto
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setIsProductSheetOpen(false)}
+                      className="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+                    >
+                      <span className="material-symbols-outlined text-base">close</span>
+                    </button>
+                  </div>
+
+                  <div className="p-3 border-b border-outline-variant/50">
+                    <div className="relative">
+                      <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[18px]">
+                        search
+                      </span>
+                      <input
+                        type="text"
+                        autoFocus
+                        value={productSearch}
+                        onChange={(e) => setProductSearch(e.target.value)}
+                        placeholder="Buscar por nombre o SKU..."
+                        className="w-full h-10 bg-surface-container border border-outline-variant text-on-surface text-xs rounded-xl pl-9 pr-3 focus:outline-none focus:border-primary"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-2 overflow-y-auto flex-1 space-y-1">
+                    {filteredProducts.length === 0 ? (
+                      <p className="text-center py-8 text-xs text-on-surface-variant">
+                        No se encontraron productos para "{productSearch}".
+                      </p>
+                    ) : (
+                      filteredProducts.map((p) => {
+                        const stock = getProductTotalStock(p.id, batches);
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedProductId(p.id);
+                              setIsProductSheetOpen(false);
+                              setProductSearch('');
+                            }}
+                            className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-surface-container text-left transition-colors"
+                          >
+                            <div className="w-10 h-10 rounded-lg bg-surface border border-outline-variant overflow-hidden flex items-center justify-center shrink-0">
+                              {p.imagen ? (
+                                <img
+                                  src={p.imagen}
+                                  alt={p.nombre}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <span className="material-symbols-outlined text-on-surface-variant text-[18px]">
+                                  inventory_2
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-bold text-on-surface truncate">
+                                {p.nombre}
+                              </p>
+                              <p className="text-[10px] text-on-surface-variant truncate">
+                                {p.sku ? `SKU: ${p.sku}` : 'Sin SKU'}
+                              </p>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <span className="block text-[9px] text-on-surface-variant">
+                                Stock
+                              </span>
+                              <span className="text-xs font-bold text-on-surface">
+                                {stock} u.
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </div>
             )}
           </div>
 
