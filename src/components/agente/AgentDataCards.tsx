@@ -481,6 +481,14 @@ export const AgentDataCards: React.FC<AgentDataCardsProps> = ({
                       +{fmt(p.gananciaEstimadaMXN)} ({p.margenEstimadoPct.toFixed(1)}%)
                     </strong>
                   </div>
+                  {p.ubicacion && (
+                    <div className="col-span-2 flex items-center gap-1.5 text-[10px] text-primary font-medium bg-primary/10 border border-primary/20 rounded-md px-2 py-1">
+                      <span className="material-symbols-outlined text-[14px] shrink-0">
+                        location_on
+                      </span>
+                      <span className="truncate">{p.ubicacion}</span>
+                    </div>
+                  )}
                   {p.notas && (
                     <div className="col-span-2 text-[10px] text-on-surface-variant italic">
                       Nota: {p.notas}

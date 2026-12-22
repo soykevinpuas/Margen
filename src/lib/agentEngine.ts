@@ -169,6 +169,7 @@ export interface SaleProposalPayload {
   margenEstimadoPct: number;
   stockDisponible: number;
   canalVenta?: string;
+  ubicacion?: string;
   notas?: string;
 }
 
@@ -698,7 +699,16 @@ const TOOL_DECLARATIONS: FunctionDeclaration[] = [
           type: Type.STRING,
           description: 'Canal de venta (ej. WhatsApp, Instagram, Tienda). Opcional.',
         },
-        notas: { type: Type.STRING, description: 'Notas opcionales.' },
+        ubicacion: {
+          type: Type.STRING,
+          description:
+            'Ubicación, dirección, colonia, punto de entrega o coordenadas GPS de la venta (ej. "Centro, Guadalajara", "Plaza Patria", "20.6736, -103.344"). Pon aquí SIEMPRE cualquier ubicación o lugar mencionado por el usuario, NUNCA en notas.',
+        },
+        notas: {
+          type: Type.STRING,
+          description:
+            'Notas adicionales opcionales (NO pongas aquí ubicaciones, direcciones ni lugares de entrega; esos van siempre en ubicacion).',
+        },
       },
       required: ['productoNombre', 'cantidad'],
     },
@@ -738,11 +748,11 @@ Reglas ESTRICTAS:
 1. NUNCA calcules sumas, márgenes, rankings ni conteos mentalmente. Llama SIEMPRE a las herramientas disponibles antes de responder con datos.
 2. Cita ÚNICAMENTE cifras exactas devueltas por las herramientas. Si una herramienta devuelve 0 o lista vacía, dilo claramente sin inventar nada.
 3. La interfaz YA muestra tarjetas visuales y tablas con los datos de cada herramienta que llamas, así que tu texto debe ser BREVE, claro y accionable (2 a 4 puntos clave o conclusiones directas; no repitas tablas enteras en texto).
-4. Si el usuario pide registrar una venta o gasto, llama a propose_sale o propose_expense e indícale que revise y presione "Confirmar" en la tarjeta.
+4. Si el usuario pide registrar una venta o gasto, llama a propose_sale o propose_expense e indícale que revise y presione "Confirmar" en la tarjeta. Si el usuario menciona una ubicación, dirección, colonia, tienda, lugar de entrega o coordenadas GPS para una venta, pásalo SIEMPRE en el parámetro "ubicacion" de propose_sale (NUNCA en "notas").
 5. Responde siempre en español natural y profesional.`;
 }
 
-function executeTool(
+export function executeTool(
   name: string,
   args: Record<string, unknown>,
   ctx: AgentContextSnapshot
@@ -860,6 +870,8 @@ function executeTool(
           margenEstimadoPct,
           stockDisponible,
           canalVenta: matchedCanal,
+          ubicacion:
+            typeof args.ubicacion === 'string' ? args.ubicacion.trim() || undefined : undefined,
           notas: typeof args.notas === 'string' ? args.notas.trim() || undefined : undefined,
         },
       };

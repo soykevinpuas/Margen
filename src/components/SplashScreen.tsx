@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { playSplashChime } from '../lib/splashSound';
 
 interface SplashScreenProps {
   message?: string;
@@ -13,6 +14,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   message = 'Sincronizando negocio...',
 }) => {
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    return playSplashChime();
+  }, []);
 
   return (
     <motion.div

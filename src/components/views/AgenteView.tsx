@@ -263,6 +263,7 @@ export const AgenteView: React.FC = () => {
         metodoAsignacion: 'FIFO',
         fecha: new Date().toISOString(),
         canalVenta: p.canalVenta,
+        ubicacion: p.ubicacion,
         notas: p.notas,
       });
 

@@ -6,6 +6,7 @@ import {
   computeKpisBlock,
   computeMonthlyBreakdownBlock,
   computeTopProductsBlock,
+  executeTool,
   type AgentContextSnapshot,
 } from './agentEngine';
 import type { AppSettings, OperatingExpense, Product, PurchaseBatch, Sale } from '../types';
@@ -195,4 +196,25 @@ test('computeTopProductsBlock y computeMonthlyBreakdownBlock devuelven cifras co
   assert.equal(monthly.rows.length, 1);
   assert.equal(monthly.rows[0].mes, '2026-12');
   assert.equal(monthly.rows[0].gananciaNetaMXN, 1000);
+});
+
+test('propose_sale guarda ubicacion en el campo GPS y separado de notas', () => {
+  const { response, block } = executeTool(
+    'propose_sale',
+    {
+      productoNombre: 'Teclado K6',
+      cantidad: 1,
+      precioUnitarioMXN: 1000,
+      canalVenta: 'whatsapp',
+      ubicacion: 'Plaza Patria, Zapopan',
+      notas: 'Cliente frecuente',
+    },
+    ctx
+  );
+
+  assert.equal(response.ok, true);
+  assert.ok(block && block.type === 'action_proposal' && block.payload.kind === 'sale');
+  assert.equal(block.payload.canalVenta, 'WhatsApp');
+  assert.equal(block.payload.ubicacion, 'Plaza Patria, Zapopan');
+  assert.equal(block.payload.notas, 'Cliente frecuente');
 });
