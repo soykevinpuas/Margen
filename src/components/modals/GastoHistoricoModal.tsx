@@ -16,7 +16,7 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
   onClose,
   onEdit,
 }) => {
-  const { settings, sales, operatingExpenses, batches } = useApp();
+  const { settings, sales, operatingExpenses, batches, deleteOperatingExpense } = useApp();
   const { displayCurrency, exchangeRate } = settings;
 
   const [search, setSearch] = useState('');
@@ -25,6 +25,18 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
   >('todos');
 
   if (!isOpen) return null;
+
+  const handleDeleteExpense = (expense: OperatingExpense) => {
+    if (
+      !confirm(
+        `¿Eliminar el gasto "${expense.concepto}"? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    const res = deleteOperatingExpense(expense.id);
+    if (!res.success) alert(res.message);
+  };
 
   const confirmedSales = sales.filter((s) => s.estado === 'confirmada');
   const totals = computeFinancialTotals(confirmedSales, operatingExpenses);
@@ -273,14 +285,24 @@ export const GastoHistoricoModal: React.FC<GastoHistoricoModalProps> = ({
                     </span>
                   </div>
                   {item.raw && (
-                    <button
-                      type="button"
-                      onClick={() => onEdit('gasto', item.raw)}
-                      title="Editar gasto"
-                      className="w-8 h-8 flex items-center justify-center rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">edit</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onEdit('gasto', item.raw!)}
+                        title="Editar gasto"
+                        className="w-8 h-8 flex items-center justify-center rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExpense(item.raw!)}
+                        title="Eliminar gasto"
+                        className="w-8 h-8 flex items-center justify-center rounded-md bg-error/10 border border-error/40 text-error hover:bg-error/20 transition-all"
+                      >
+                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                      </button>
+                    </>
                   )}
                 </div>
               </div>

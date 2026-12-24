@@ -60,6 +60,7 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
     updateSale,
     updatePurchaseBatch,
     updateOperatingExpense,
+    deleteOperatingExpense,
   } = useApp();
 
   // Registro más fresco (por si cambió en contexto mientras el modal está abierto)
@@ -213,6 +214,24 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
       });
     }
 
+    onClose();
+  };
+
+  const handleDeleteExpense = () => {
+    if (type !== 'gasto') return;
+    const expense = current as OperatingExpense;
+    if (
+      !confirm(
+        `¿Eliminar el gasto "${expense.concepto}"? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    const res = deleteOperatingExpense(expense.id);
+    if (!res.success) {
+      setError(res.message);
+      return;
+    }
     onClose();
   };
 
@@ -445,21 +464,33 @@ export const EditarRegistroModal: React.FC<EditarRegistroModalProps> = ({
           </div>
 
           {/* Footer actions */}
-          <div className="flex gap-2 pt-2 pb-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 bg-surface-container border border-outline-variant text-on-surface font-bold text-xs rounded-xl hover:bg-surface-container-highest transition-all"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-2.5 bg-primary text-on-primary font-bold text-xs rounded-xl shadow-lg shadow-primary/20 hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-base">save</span>
-              Guardar Cambios
-            </button>
+          <div className="space-y-2 pt-2 pb-1">
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-2.5 bg-surface-container border border-outline-variant text-on-surface font-bold text-xs rounded-xl hover:bg-surface-container-highest transition-all"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 bg-primary text-on-primary font-bold text-xs rounded-xl shadow-lg shadow-primary/20 hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-base">save</span>
+                Guardar Cambios
+              </button>
+            </div>
+            {type === 'gasto' && (
+              <button
+                type="button"
+                onClick={handleDeleteExpense}
+                className="w-full py-2.5 bg-error/10 border border-error/30 text-error font-bold text-xs rounded-xl hover:bg-error/20 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-base">delete</span>
+                Eliminar Gasto
+              </button>
+            )}
           </div>
         </form>
       </div>

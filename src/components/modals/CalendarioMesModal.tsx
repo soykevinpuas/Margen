@@ -22,7 +22,15 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
   onClose,
   onEdit,
 }) => {
-  const { settings, sales, operatingExpenses, batches, products, deleteSale } = useApp();
+  const {
+    settings,
+    sales,
+    operatingExpenses,
+    batches,
+    products,
+    deleteSale,
+    deleteOperatingExpense,
+  } = useApp();
   const { displayCurrency, exchangeRate } = settings;
   const metricColors = resolveMetricColors(settings.metricColors);
 
@@ -54,6 +62,18 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
       return;
     }
     const res = deleteSale(saleId);
+    if (!res.success) alert(res.message);
+  };
+
+  const handleDeleteExpense = (expenseId: string, concepto: string) => {
+    if (
+      !confirm(
+        `¿Eliminar el gasto "${concepto}"? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    const res = deleteOperatingExpense(expenseId);
     if (!res.success) alert(res.message);
   };
 
@@ -599,6 +619,14 @@ export const CalendarioMesModal: React.FC<CalendarioMesModalProps> = ({
                             className="w-6 h-6 flex items-center justify-center rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
                           >
                             <span className="material-symbols-outlined text-[14px]">edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteExpense(e.id, e.concepto)}
+                            title="Eliminar gasto"
+                            className="w-6 h-6 flex items-center justify-center rounded-md bg-error/10 border border-error/40 text-error hover:bg-error/20 transition-all"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">delete</span>
                           </button>
                         </span>
                       </div>

@@ -145,6 +145,8 @@ interface AppContextType {
       >
     >
   ) => void;
+  /** Elimina un gasto operativo del estado local y de Firestore */
+  deleteOperatingExpense: (id: string) => { success: boolean; message: string };
   resetToSeedData: () => void;
   clearAllData: () => Promise<void>;
 }
@@ -1576,6 +1578,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (ref) safeSetDoc(ref, updated);
   };
 
+  const deleteOperatingExpense = (id: string) => {
+    const existing = operatingExpenses.find((e) => e.id === id);
+    if (!existing) return { success: false, message: 'Gasto no encontrado.' };
+
+    setOperatingExpenses((prev) => prev.filter((e) => e.id !== id));
+    const ref = bizDoc('expenses', id);
+    if (ref) {
+      deleteDoc(ref).catch((err) => console.error('Firestore deleteDoc error:', err));
+    }
+    return { success: true, message: 'Gasto eliminado.' };
+  };
+
   const addOperatingExpense = (expenseData: {
     concepto: string;
     categoria: OperatingExpense['categoria'];
@@ -1742,6 +1756,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateBatchDate,
         updateSale,
         updateOperatingExpense,
+        deleteOperatingExpense,
         addOperatingExpense,
         addInventoryAdjustment,
         resetToSeedData,

@@ -15,12 +15,24 @@ export const GastosOperativosModal: React.FC<GastosOperativosModalProps> = ({
   onClose,
   onEdit,
 }) => {
-  const { settings, operatingExpenses } = useApp();
+  const { settings, operatingExpenses, deleteOperatingExpense } = useApp();
   const { displayCurrency, exchangeRate } = settings;
 
   const [search, setSearch] = useState('');
 
   if (!isOpen) return null;
+
+  const handleDeleteExpense = (id: string, concepto: string) => {
+    if (
+      !confirm(
+        `¿Eliminar el gasto "${concepto}"? Esta acción no se puede deshacer.`
+      )
+    ) {
+      return;
+    }
+    const res = deleteOperatingExpense(id);
+    if (!res.success) alert(res.message);
+  };
 
   const filtered = operatingExpenses.filter((e) =>
     e.concepto.toLowerCase().includes(search.toLowerCase()) ||
@@ -118,6 +130,14 @@ export const GastosOperativosModal: React.FC<GastosOperativosModalProps> = ({
                     className="w-8 h-8 flex items-center justify-center rounded-md bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-all"
                   >
                     <span className="material-symbols-outlined text-[16px]">edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteExpense(exp.id, exp.concepto)}
+                    title="Eliminar gasto"
+                    className="w-8 h-8 flex items-center justify-center rounded-md bg-error/10 border border-error/40 text-error hover:bg-error/20 transition-all"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">delete</span>
                   </button>
                 </div>
               </div>
